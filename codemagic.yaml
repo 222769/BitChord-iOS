@@ -20,5 +20,22 @@ workflows:
         script: |
           chmod +x scripts/make-ipa.sh scripts/verify-ipa.sh
           scripts/make-ipa.sh
+      - name: Publish IPA to GitHub Release (permanent install URL)
+        script: |
+          set -e
+          REPO="222769/BitChord-iOS"
+          if [ -z "$GH_TOKEN" ]; then
+            echo "GH_TOKEN not set -> skipping release publish (IPA is still in Artifacts)."
+            exit 0
+          fi
+          IPA=$(ls build/*.ipa | head -1)
+          cp "$IPA" build/Waveon.ipa
+          command -v gh >/dev/null 2>&1 || brew install gh
+          # Ensure a rolling 'latest' release exists, then replace its asset.
+          gh release view latest --repo "$REPO" >/dev/null 2>&1 || \
+            gh release create latest --repo "$REPO" --target hxmedia \
+              --title "Waveon (latest)" --notes "Automated Waveon build. Paste the Waveon.ipa URL into flarestore to install/update."
+          gh release upload latest build/Waveon.ipa --repo "$REPO" --clobber
+          echo "Install URL: https://github.com/$REPO/releases/download/latest/Waveon.ipa"
     artifacts:
       - build/*.ipa
