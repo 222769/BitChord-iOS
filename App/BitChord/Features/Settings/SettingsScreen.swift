@@ -581,30 +581,10 @@ extension AutomixPerformanceMode {
 /// last group (not localized on Android either: names and links).
 private struct SettingsColophon: View {
     var body: some View {
-        Text(Self.text)
+        Text(verbatim: "Waveon \(SettingsBackup.appVersion)")
             .font(.caption2)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
-            .tint(Color.accentColor)
-    }
-
-    private static var text: AttributedString {
-        let links: [(String, String)] = [
-            ("GitHub", "https://github.com/kushagrasinghx/BitChord"),
-            ("Developer", "https://github.com/kushagrasinghx"),
-            ("Discord", "https://discord.gg/pDdKfrdHY6"),
-            ("Website", "https://bitchord.kushagrasingh.in/"),
-        ]
-        var result = AttributedString("Waveon \(SettingsBackup.appVersion)")
-        for (label, url) in links {
-            result += AttributedString("  ")
-            var link = AttributedString(label)
-            link.link = URL(string: url)
-            link.underlineStyle = .single
-            result += link
-        }
-        result += AttributedString("\n~YouTube Music & Listen Together Backend")
-        return result
     }
 }
