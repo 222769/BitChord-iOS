@@ -51,6 +51,14 @@ workflows:
           gh release upload latest \
             build/Waveon.ipa altstore/hx-repo.json altstore/hx-repo-icon.png altstore/waveon-icon.png \
             --repo "$REPO" --clobber
-          echo "HX-Repo source URL: https://github.com/$REPO/releases/download/latest/hx-repo.json"
+
+          # Commit the refreshed manifest back to the branch so the RAW source URL
+          # (which SideStore parses as a real AltStore source, not github-releases mode) stays current.
+          git config user.email "222769@users.noreply.github.com"
+          git config user.name "222769"
+          git add altstore/hx-repo.json
+          git commit -m "ci: refresh HX-Repo manifest for $VER ($BUILD) [skip ci]" || echo "manifest unchanged"
+          git push "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" HEAD:hxmedia
+          echo "HX-Repo source URL (add THIS in SideStore): https://raw.githubusercontent.com/$REPO/hxmedia/altstore/hx-repo.json"
     artifacts:
       - build/*.ipa

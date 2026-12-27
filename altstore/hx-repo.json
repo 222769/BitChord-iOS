@@ -24,7 +24,7 @@
           "date": "2026-12-27",
           "localizedDescription": "Rebranded to Waveon with a new icon. Baseline build.",
           "downloadURL": "https://github.com/222769/BitChord-iOS/releases/download/latest/Waveon.ipa",
-          "size": 41943040,
+          "size": 58426775,
           "minOSVersion": "17.0"
         }
       ],
@@ -32,7 +32,7 @@
       "versionDate": "2026-12-27",
       "versionDescription": "Rebranded to Waveon with a new icon. Baseline build.",
       "downloadURL": "https://github.com/222769/BitChord-iOS/releases/download/latest/Waveon.ipa",
-      "size": 41943040,
+      "size": 58426775,
       "minOSVersion": "17.0",
       "appPermissions": {
         "entitlements": [],
