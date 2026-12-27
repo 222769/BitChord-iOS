@@ -43,6 +43,8 @@ struct SettingsSearch {
 enum SettingsRowID: String, CaseIterable, Hashable {
     // No header: the account and the party.
     case account, listenTogether
+    // Integrations
+    case homeAssistant
     // Audio quality
     case source, onWifi, onMobileData, dolbyAtmos, directSourceStream
     // Downloads
@@ -161,6 +163,9 @@ enum SettingsCatalog {
                 // typing even though none is named on the row.
                 row(.account, L10n.accountIntegrations, "scrobbling", "last.fm", "listenbrainz"),
                 row(.listenTogether, L10n.listenTogether, "jam", "party", "sync", "friends"),
+            ]),
+            SettingsGroupSpec(id: "integrations", header: "Integrations", rows: [
+                row(.homeAssistant, "Home Assistant", "smart home", "now playing", "hass", "homeassistant"),
             ]),
             SettingsGroupSpec(id: "audioQuality", header: L10n.audioQuality, rows: [
                 row(.source, L10n.source, L10n.sourcesSubtitle, "addon", "lossless"),

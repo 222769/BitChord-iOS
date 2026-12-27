@@ -41,6 +41,7 @@ struct SettingsScreen: View {
     @State private var exportMonths = 0
     @State private var showExporter = false
     @State private var showImporter = false
+    @State private var showHomeAssistant = false
 
     var body: some View {
         let search = SettingsSearch(query)
@@ -102,6 +103,7 @@ struct SettingsScreen: View {
                 metered = status.isMetered
             }
         }
+        .sheet(isPresented: $showHomeAssistant) { HomeAssistantSettingsSheet() }
         .sheet(item: $picking) { target in qualitySheet(target) }
         .sheet(isPresented: $pickingDownloadQuality) { downloadQualitySheet }
         .sheet(isPresented: $pickingAutomixPerformance) { automixPerformanceSheet }
@@ -188,6 +190,11 @@ struct SettingsScreen: View {
                         subtitle: party.code.map { L10n.listenTogetherInParty($0) } ?? L10n.listenTogetherSubtitle,
                         badge: party.inParty && party.members.count > 1 ? "\(party.members.count)" : nil) {
                 router.open(.listenTogether)
+            }
+        case .homeAssistant:
+            SettingsRow(symbol: "house.fill", title: "Home Assistant",
+                        subtitle: "Publish now playing") {
+                showHomeAssistant = true
             }
 
         case .source:

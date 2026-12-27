@@ -8,9 +8,11 @@ import SwiftUI
 /// Given a playlist already read (a Spotify page's tracks), it skips the link and imports that.
 struct SpotifyImportSheet: View {
     private let preloaded: SpotifyPlaylistImporter.Playlist?
+    private let titleText: String
 
-    init(playlist: SpotifyPlaylistImporter.Playlist? = nil) {
+    init(playlist: SpotifyPlaylistImporter.Playlist? = nil, title: String? = nil) {
         preloaded = playlist
+        titleText = title ?? L10n.importSpotify
     }
 
     @Environment(AppModel.self) private var model
@@ -109,7 +111,7 @@ struct SpotifyImportSheet: View {
                     }
                 }
             }
-            .navigationTitle(L10n.importSpotify)
+            .navigationTitle(titleText)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if unmatched != nil {

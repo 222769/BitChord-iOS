@@ -1,8 +1,10 @@
 import BitChordCore
 import Downloads
 import InnerTube
+import Integrations
 import Replay
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The Library tab (ports ui/screens/LibraryScreen.kt, placed the way MainActivity.kt places it).
 ///
@@ -19,6 +21,9 @@ struct LibraryScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(AppSettings.self) private var settings
     @State private var importingSpotify = false
+    @State private var importingCSV = false
+    @State private var csvImport: CSVImportItem?
+    @State private var csvError: String?
 
     private var store: CollectionsStore { CollectionsStore.shared(for: model) }
 
@@ -81,6 +86,19 @@ struct LibraryScreen: View {
         .sheet(isPresented: $importingSpotify) {
             SpotifyImportSheet().inAppLayoutDirection()
         }
+        .sheet(item: $csvImport) { item in
+            SpotifyImportSheet(playlist: item.playlist, title: "Import from CSV").inAppLayoutDirection()
+        }
+        .fileImporter(isPresented: $importingCSV,
+                      allowedContentTypes: [.commaSeparatedText, .tabSeparatedText, .plainText, .text]) { result in
+            handleCSV(result)
+        }
+        .alert("Couldn’t import CSV", isPresented: Binding(get: { csvError != nil },
+                                                          set: { if !$0 { csvError = nil } })) {
+            Button("OK", role: .cancel) { csvError = nil }
+        } message: {
+            Text(csvError ?? "")
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("screen.library")
     }
@@ -120,6 +138,10 @@ struct LibraryScreen: View {
                              logo: "SpotifyLogo", identifier: "library.importSpotifyCard") {
                     importingSpotify = true
                 }
+                NewShelfCard(label: "Import from CSV", subtitle: "Title & artist columns", symbol: "doc.text",
+                             identifier: "library.importCSVCard") {
+                    importingCSV = true
+                }
             }
         }, onShowAll: { showAll(shelf) })
     }
@@ -129,9 +151,34 @@ struct LibraryScreen: View {
         model.router.open(AppRoute.browse(browse.browseId, seed: browse))
     }
 
+    /// Reads the picked CSV, parses its Title/Artist rows, and hands them to the import sheet, which
+    /// matches each on YouTube Music and makes the playlist (the same path as a Spotify link).
+    private func handleCSV(_ result: Result<URL, Error>) {
+        switch result {
+        case .success(let url):
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let data = try Data(contentsOf: url)
+                let name = url.deletingPathExtension().lastPathComponent
+                csvImport = CSVImportItem(playlist: try CSVPlaylistImporter.parse(data: data, name: name))
+            } catch {
+                csvError = CSVPlaylistImporter.message(for: error)
+            }
+        case .failure(let error):
+            csvError = error.localizedDescription
+        }
+    }
+
     private func showAll(_ shelf: HomeShelf) {
         model.router.open(.libraryShowAll(browseId: LibraryShelves.key(for: shelf), title: localizedLibraryShelfTitle(shelf.title)))
     }
+}
+
+/// A parsed CSV playlist awaiting import; `Identifiable` so it can drive a `.sheet(item:)`.
+private struct CSVImportItem: Identifiable {
+    let id = UUID()
+    let playlist: SpotifyPlaylistImporter.Playlist
 }
 
 /// Where the Library's shelves come from, shared with the "Show all" page.
