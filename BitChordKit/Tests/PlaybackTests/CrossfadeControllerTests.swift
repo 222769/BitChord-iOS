@@ -236,6 +236,29 @@ final class CrossfadeCurveTests: XCTestCase {
         XCTAssertEqual(host.deckA.volume, equalPower(0.5).fall, accuracy: 0.0001)
     }
 
+    func testALateFadeEndsWhereTheTrimmedOutgoingTrackDoes() {
+        let host = FakeCrossfadeHost.playing()
+        host.deckA.knownDuration = 60
+        let controller = CrossfadeController(host: host)
+        startStandardFade(host, controller, at: 27)
+        host.deckB.position = 1
+        controller.tick()
+        XCTAssertEqual(host.deckB.volume, equalPower(0.25).rise, accuracy: 0.0001, "3 s left of the 30 s it plays to, not of the 60 s file")
+    }
+
+    func testAPlayheadPastAnEarlyMixOutStillGetsItsWholeFade() {
+        let host = FakeCrossfadeHost.playing()
+        host.automixActive = true
+        host.planner = StubPlanner(spec: TransitionSpec(startTime: 10, overlap: 6))
+        let controller = CrossfadeController(host: host)
+        startStandardFade(host, controller, at: 20)
+        XCTAssertEqual(controller.phase, .fading)
+        host.deckB.position = 3
+        controller.tick()
+        XCTAssertEqual(controller.phase, .fading, "the plan ended at 16 s, but the track plays on to 30 s")
+        XCTAssertEqual(host.deckB.volume, equalPower(0.5).rise, accuracy: 0.0001)
+    }
+
     func testAPauseParksTheFadeAndTakesTheOtherDeckWithIt() {
         let host = FakeCrossfadeHost.playing()
         let controller = CrossfadeController(host: host)
