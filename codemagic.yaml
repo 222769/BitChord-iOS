@@ -20,7 +20,7 @@ workflows:
         script: |
           chmod +x scripts/make-ipa.sh scripts/verify-ipa.sh
           scripts/make-ipa.sh
-      - name: Publish IPA to GitHub Release (permanent install URL)
+      - name: Publish HX-Repo (IPA + icons + manifest) to GitHub Release
         script: |
           set -e
           REPO="222769/BitChord-iOS"
@@ -31,11 +31,24 @@ workflows:
           IPA=$(ls build/*.ipa | head -1)
           cp "$IPA" build/Waveon.ipa
           command -v gh >/dev/null 2>&1 || brew install gh
-          # Ensure a rolling 'latest' release exists, then replace its asset.
+
+          # Refresh the HX-Repo manifest with the real IPA size + version read from the build.
+          SIZE=$(stat -f%z build/Waveon.ipa)
+          DATE=$(date -u +%Y-%m-%d)
+          rm -rf build/_ipa && unzip -o -q build/Waveon.ipa -d build/_ipa
+          PLIST=$(ls build/_ipa/Payload/*.app/Info.plist | head -1)
+          VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")
+          BUILD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$PLIST")
+          python3 -c 'import json,sys; p="altstore/hx-repo.json"; d=json.load(open(p)); a=d["apps"][0]; size=int(sys.argv[1]); date=sys.argv[2]; ver=sys.argv[3]; build=sys.argv[4]; a.update(size=size,version=ver,versionDate=date); v=a["versions"][0]; v.update(size=size,version=ver,buildVersion=build,date=date); json.dump(d,open(p,"w"),indent=2,ensure_ascii=False)' "$SIZE" "$DATE" "$VER" "$BUILD"
+          echo "Manifest: version=$VER build=$BUILD size=$SIZE"
+
+          # Ensure a rolling 'latest' release exists, then (re)upload all four assets.
           gh release view latest --repo "$REPO" >/dev/null 2>&1 || \
             gh release create latest --repo "$REPO" --target hxmedia \
-              --title "Waveon (latest)" --notes "Automated Waveon build. Paste the Waveon.ipa URL into flarestore to install/update."
-          gh release upload latest build/Waveon.ipa --repo "$REPO" --clobber
-          echo "Install URL: https://github.com/$REPO/releases/download/latest/Waveon.ipa"
+              --title "Waveon (latest)" --notes "Automated Waveon build. Add the HX-Repo source in SideStore/AltStore to install and auto-update."
+          gh release upload latest \
+            build/Waveon.ipa altstore/hx-repo.json altstore/hx-repo-icon.png altstore/waveon-icon.png \
+            --repo "$REPO" --clobber
+          echo "HX-Repo source URL: https://github.com/$REPO/releases/download/latest/hx-repo.json"
     artifacts:
       - build/*.ipa

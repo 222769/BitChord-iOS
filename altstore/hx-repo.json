@@ -1,0 +1,44 @@
+{
+  "name": "HX-Repo",
+  "identifier": "net.hxmedia.hxrepo",
+  "subtitle": "Waveon & HX Media apps",
+  "description": "Private app source for HX Media. Home of Waveon \u2014 a native YouTube Music client with full iOS media controls, CarPlay / steering-wheel controls, AirPlay, and Home Assistant now-playing.",
+  "iconURL": "https://github.com/222769/BitChord-iOS/releases/download/latest/hx-repo-icon.png",
+  "website": "https://hxmedia.net",
+  "tintColor": "#7C4DE8",
+  "apps": [
+    {
+      "name": "Waveon",
+      "bundleIdentifier": "com.music.bitchord",
+      "developerName": "HX Media",
+      "subtitle": "YouTube Music, your way",
+      "localizedDescription": "Waveon is a native YouTube Music client.\n\n\u2022 Lock Screen & Control Center media controls\n\u2022 CarPlay / steering-wheel controls\n\u2022 AirPlay to speakers\n\u2022 Home Assistant now-playing\n\u2022 Import playlists from CSV\n\nBuilt by HX Media.",
+      "iconURL": "https://github.com/222769/BitChord-iOS/releases/download/latest/waveon-icon.png",
+      "tintColor": "#7C4DE8",
+      "category": "entertainment",
+      "screenshotURLs": [],
+      "versions": [
+        {
+          "version": "1.3",
+          "buildVersion": "10",
+          "date": "2026-12-27",
+          "localizedDescription": "Rebranded to Waveon with a new icon. Baseline build.",
+          "downloadURL": "https://github.com/222769/BitChord-iOS/releases/download/latest/Waveon.ipa",
+          "size": 41943040,
+          "minOSVersion": "17.0"
+        }
+      ],
+      "version": "1.3",
+      "versionDate": "2026-12-27",
+      "versionDescription": "Rebranded to Waveon with a new icon. Baseline build.",
+      "downloadURL": "https://github.com/222769/BitChord-iOS/releases/download/latest/Waveon.ipa",
+      "size": 41943040,
+      "minOSVersion": "17.0",
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
