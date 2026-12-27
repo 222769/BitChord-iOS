@@ -1,0 +1,24 @@
+# Codemagic CI for Waveon (BitChord-iOS fork).
+# Builds an ad-hoc-signed, sideload-ready .ipa via scripts/make-ipa.sh.
+# Free tier gives ~500 macOS build-minutes/month. After a build, download the
+# .ipa from the build's Artifacts and sideload it with flarestore (it re-signs
+# with your own Apple ID). No Apple Developer account needed.
+
+workflows:
+  waveon-ipa:
+    name: Waveon sideload IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Show toolchain
+        script: |
+          sw_vers
+          xcodebuild -version
+      - name: Build sideload IPA
+        script: |
+          chmod +x scripts/make-ipa.sh scripts/verify-ipa.sh
+          scripts/make-ipa.sh
+    artifacts:
+      - build/*.ipa
