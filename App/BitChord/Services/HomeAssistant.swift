@@ -1,6 +1,12 @@
 import BitChordCore
 import Foundation
 
+/// One Home Assistant `media_player` entity the user can send the current track to.
+struct HAMediaPlayer: Identifiable, Hashable, Sendable {
+    let id: String   // the entity_id, e.g. "media_player.living_room"
+    var name: String
+}
+
 /// Publishes what's playing to a Home Assistant instance over its REST API, so a dashboard card or
 /// automation can react to it. The app POSTs to `/api/states/sensor.waveon_now_playing`: the state
 /// is the track title and the attributes carry the artist, album, artwork and play/pause flag in
@@ -56,6 +62,45 @@ struct HomeAssistantClient: Sendable {
             "state": "idle",
             "attributes": ["friendly_name": "Waveon", "is_playing": false, "app_name": "Waveon", "icon": "mdi:music"],
         ])
+    }
+
+    /// Every `media_player.*` entity Home Assistant currently exposes (Music Assistant players,
+    /// Cast speakers, AirPlay, Sonos, …), skipping ones that are unavailable. The names come from
+    /// the user's own instance — nothing about any particular server is baked into the app.
+    func mediaPlayers() async -> [HAMediaPlayer] {
+        guard let url = root?.appending(path: "api/states") else { return [] }
+        var request = URLRequest(url: url)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.timeoutInterval = 12
+        guard let data = try? await URLSession.shared.data(for: request).0,
+              let states = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
+        var players: [HAMediaPlayer] = []
+        for entity in states {
+            guard let id = entity["entity_id"] as? String, id.hasPrefix("media_player.") else { continue }
+            let state = (entity["state"] as? String)?.lowercased()
+            if state == "unavailable" || state == "unknown" { continue }
+            let attrs = entity["attributes"] as? [String: Any]
+            let name = (attrs?["friendly_name"] as? String)?.trimmingCharacters(in: .whitespaces)
+            players.append(HAMediaPlayer(id: id, name: (name?.isEmpty == false ? name! : id)))
+        }
+        return players.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    /// Asks Music Assistant to play a track on one of its players by name. Music Assistant resolves
+    /// the match against whatever providers the user has set up (YouTube Music, Spotify, local, …),
+    /// so the speaker streams it directly — the phone is free to stop. Returns whether HA accepted
+    /// the service call.
+    @discardableResult
+    func playOnAssistant(entityId: String, title: String, artist: String) async -> Bool {
+        guard let url = root?.appending(path: "api/services/music_assistant/play_media") else { return false }
+        var json: [String: Any] = [
+            "entity_id": entityId,
+            "media_id": title,
+            "media_type": "track",
+        ]
+        let artist = artist.trimmingCharacters(in: .whitespaces)
+        if !artist.isEmpty { json["artist"] = artist }
+        return await post(url, json: json)
     }
 
     /// True when the API answers and the token is accepted (`GET /api/` → 200).

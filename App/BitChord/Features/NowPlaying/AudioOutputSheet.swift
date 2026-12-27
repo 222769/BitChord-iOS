@@ -36,6 +36,7 @@ struct AudioOutputSheet: View {
                         label: PlayerOutputLabel.label(for: device, accountName: accountName, idiom: idiom)
                     )
                 }
+                HomeAssistantOutputSection()
                 Spacer().frame(height: 4)
                 SystemVolumeRow()
                 Spacer().frame(height: 0)
@@ -186,5 +187,121 @@ private struct SystemVolumeRow: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.05)))
+    }
+}
+
+/// When a Home Assistant instance is set up (Settings → Home Assistant), this lists that instance's
+/// media players and lets the user hand the current track to one of them through Music Assistant:
+/// the speaker then streams the track itself and the phone stops. Nothing about any particular
+/// server is in the app — the address and token are the ones the user entered, read at runtime.
+private struct HomeAssistantOutputSection: View {
+    @State private var players: [HAMediaPlayer] = []
+    @State private var loaded = false
+    @State private var busyEntity: String?
+    @State private var sentEntity: String?
+
+    var body: some View {
+        if let client = HomeAssistantSettings.shared.activeClient {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(verbatim: "Home Assistant")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.55))
+                    .padding(.leading, 4)
+                    .padding(.top, 12)
+                    .accessibilityAddTraits(.isHeader)
+                if !loaded {
+                    HAHintRow(text: "Finding speakers\u{2026}")
+                } else if players.isEmpty {
+                    HAHintRow(text: "No speakers found")
+                } else {
+                    ForEach(players) { player in
+                        HASpeakerRow(name: player.name,
+                                     busy: busyEntity == player.id,
+                                     playing: sentEntity == player.id) {
+                            send(player, via: client)
+                        }
+                    }
+                }
+            }
+            .task { await load(client) }
+        }
+    }
+
+    private func load(_ client: HomeAssistantClient) async {
+        guard !loaded else { return }
+        players = await client.mediaPlayers()
+        loaded = true
+    }
+
+    private func send(_ player: HAMediaPlayer, via client: HomeAssistantClient) {
+        guard let song = AppModel.current?.player.currentSong else { return }
+        Haptics.shared.play(.select)
+        busyEntity = player.id
+        Task { @MainActor in
+            let ok = await client.playOnAssistant(entityId: player.id, title: song.title, artist: song.artist)
+            busyEntity = nil
+            if ok {
+                sentEntity = player.id
+                // Hand off cleanly: the speaker is playing now, so stop the phone.
+                AppModel.current?.player.pause()
+            }
+        }
+    }
+}
+
+/// A row for one Home Assistant media player; tapping it sends the current track there.
+private struct HASpeakerRow: View {
+    let name: String
+    let busy: Bool
+    let playing: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 13) {
+                Image(systemName: "hifispeaker.2.fill")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(.white.opacity(playing ? 1 : 0.75))
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Color.white.opacity(playing ? 0.16 : 0.08)))
+                Text(name)
+                    .font(.body.weight(playing ? .semibold : .regular))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if busy {
+                    // Static label, not a spinner — this app avoids looping motion.
+                    Text(verbatim: "Sending\u{2026}")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.6))
+                } else if playing {
+                    Image(systemName: AppSymbol.check)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.white)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(playing ? 0.1 : 0.05)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(busy)
+        .accessibilityIdentifier("output.haSpeaker")
+    }
+}
+
+/// A single informational row (looking for players, or none found) styled like the output rows.
+private struct HAHintRow: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.footnote)
+            .foregroundStyle(.white.opacity(0.5))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.05)))
     }
 }
