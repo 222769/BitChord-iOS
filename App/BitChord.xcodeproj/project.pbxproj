@@ -551,12 +551,12 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/BitChord-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				INFOPLIST_KEY_CFBundleDisplayName = Waveon;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
-				INFOPLIST_KEY_NSAppleMusicUsageDescription = "BitChord plays music from your library.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "BitChord connects to SMB and WebDAV servers and Listen Together parties on your local network.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "BitChord saves your Replay poster to Photos.";
+				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Waveon plays music from your library.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Waveon connects to SMB and WebDAV servers and Listen Together parties on your local network.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Waveon saves your Replay poster to Photos.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -586,12 +586,12 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/BitChord-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				INFOPLIST_KEY_CFBundleDisplayName = Waveon;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
-				INFOPLIST_KEY_NSAppleMusicUsageDescription = "BitChord plays music from your library.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "BitChord connects to SMB and WebDAV servers and Listen Together parties on your local network.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "BitChord saves your Replay poster to Photos.";
+				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Waveon plays music from your library.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Waveon connects to SMB and WebDAV servers and Listen Together parties on your local network.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Waveon saves your Replay poster to Photos.";
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -652,7 +652,7 @@
 				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/BitChordWidget-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				INFOPLIST_KEY_CFBundleDisplayName = Waveon;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -677,7 +677,7 @@
 				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/BitChordWidget-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				INFOPLIST_KEY_CFBundleDisplayName = Waveon;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -701,7 +701,7 @@
 				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/BitChordShare-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				INFOPLIST_KEY_CFBundleDisplayName = Waveon;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -725,7 +725,7 @@
 				CURRENT_PROJECT_VERSION = 10;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Config/BitChordShare-Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = BitChord;
+				INFOPLIST_KEY_CFBundleDisplayName = Waveon;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
