@@ -581,7 +581,7 @@ extension AutomixPerformanceMode {
 /// last group (not localized on Android either: names and links).
 private struct SettingsColophon: View {
     var body: some View {
-        Text(verbatim: "Waveon \(SettingsBackup.appVersion)")
+        Text(verbatim: "Muhammad Ali - Waveon \(SettingsBackup.appVersion)")
             .font(.caption2)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
