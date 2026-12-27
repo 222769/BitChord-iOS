@@ -149,6 +149,11 @@ public enum AutomixAudioDecoder {
 
     // MARK: - Decode loop
 
+    /// The most frames one decode may keep: 30 minutes at 48 kHz, about 350 MB of mono. A sink holds
+    /// everything it decodes, so an hours-long mix asked for 4 GB and the app was stopped. Longer
+    /// audio decodes to nil, and the transition falls back to the plain crossfade.
+    static let maxFrames = 30 * 60 * 48_000.0
+
     /// What a decode learned about its output, once it has run.
     struct DecodedFormat {
         var sampleRate: Double
@@ -493,6 +498,13 @@ public enum AutomixAudioDecoder {
                     break
                 }
             }
+            // The range asked for settles it at the first buffer; the count covers an open-ended one.
+            let wanted = end.isFinite ? (end - max(0, start)) * state.sampleRate : 0
+            if max(wanted, Double(sink.frames)) > maxFrames {
+                logger.debug("Decode given up: more audio than fits in memory")
+                reader.cancelReading()
+                return .aborted
+            }
             let channels = state.channels
             if channels <= 0 { continue }
             guard let block = CMSampleBufferGetDataBuffer(buffer) else { continue }
@@ -608,7 +620,7 @@ public struct AutomixRemoteAudioFetcher: Sendable {
         if let maxBytes, maxBytes > 0 {
             request.setValue("bytes=0-\(maxBytes - 1)", forHTTPHeaderField: "Range")
         }
-        let (downloaded, response) = try await session.download(for: request)
+        let (downloaded, response) = try await session.musicSession().download(for: request)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             try? FileManager.default.removeItem(at: downloaded)
             throw FetchError.httpStatus(http.statusCode)

@@ -2,6 +2,7 @@ import BitChordCore
 import Canvas
 import MediaPlayer
 import Observation
+import Playback
 import PlaybackQueue
 import SwiftUI
 import Theming
@@ -59,16 +60,23 @@ final class PlayerArtworkLoader {
 
     /// Loads `url`, retrying a failure up to ``retries`` times. Call from `.task(id: url)`.
     func load(_ url: URL?) async {
-        if url != self.url {
+        let urlChanged = url != self.url
+        if urlChanged {
             self.url = url
             attempt = 0
-            // Two tracks off one album share a cover: keep it on screen rather than blanking it.
-            if url == nil { image = nil }
         }
-        guard let url else { return }
+        guard let url else {
+            image = nil
+            return
+        }
         if let cached = ArtworkImageCache.shared.memoryImage(for: url) {
             image = cached
             return
+        }
+        if urlChanged {
+            // Two tracks off one album share a cover URL so they hit the check above; a different
+            // uncached cover must clear immediately instead of lingering behind the next song.
+            image = nil
         }
         while !Task.isCancelled {
             if let fetched = await fetch(url) {
@@ -97,7 +105,7 @@ final class PlayerArtworkLoader {
 @MainActor
 final class PlayerArtworkWarmer {
     /// Skipping through several tracks in a row warms only where it comes to rest.
-    static let settleDelay: Duration = .seconds(1.5)
+    nonisolated static let settleDelay: Duration = .seconds(1.5)
 
     private let images: ArtworkImageCache
     private let palettes: ArtworkPaletteCache
@@ -121,14 +129,15 @@ final class PlayerArtworkWarmer {
         pending = Task { [self] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
-            await warm(songs)
+            // Prepare Next before waiting on a slow or unavailable previous cover.
+            await warm(songs.reversed())
         }
     }
 
     func warm(_ songs: [Song]) async {
         let urls = songs.compactMap(PlayerArtworkLoader.url(for:))
         let size = ArtworkSize.player
-        for url in urls {
+        for url in urls where !Task.isCancelled {
             // Unsized, the key the player draws its cover from.
             async let cover = images.image(for: url)
             async let mesh = palettes.mesh(for: url, artPixels: size)
@@ -193,10 +202,12 @@ struct PlayerSleeve: View {
 /// dissolve and corners are the dock's (`.docked`).
 struct PlayerHeroBanner: View {
     let image: UIImage?
+    var extendsBehindTitle = false
     var canvas: CanvasArtwork?
     var isPlaying = false
     var pausedForTransition = false
     var onCanvasRendered: (Bool) -> Void = { _ in }
+    var onCanvasAspect: (CGFloat) -> Void = { _ in }
     var onCanvasFrame: ((ArtworkPixels) -> Void)?
 
     var body: some View {
@@ -217,10 +228,24 @@ struct PlayerHeroBanner: View {
                         isPlaying: isPlaying,
                         pausedForTransition: pausedForTransition,
                         onRenderedChange: onCanvasRendered,
+                        onAspectChange: onCanvasAspect,
                         onFrame: onCanvasFrame
                     )
                     .dockClipFade()
                 }
+            }
+            .overlay(alignment: .bottom) {
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black.opacity(extendsBehindTitle ? 0.44 : 0.18), location: 0.48),
+                        .init(color: .black.opacity(extendsBehindTitle ? 0.62 : 0.46), location: 1),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 180)
+                .allowsHitTesting(false)
             }
             .animation(.easeOut(duration: 0.3), value: image == nil)
     }

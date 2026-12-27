@@ -96,6 +96,14 @@ final class TrackAnalyzerTests: XCTestCase {
         XCTAssertFalse(analyzer.isAnalysing("bad"), "a local file is its only copy, and it was read")
     }
 
+    func testATrackTooLongToHoldInMemoryIsGivenUpAtOnce() async throws {
+        let file = try drumFile("mix.caf", bpm: 120, seconds: 4)
+        let analyzer = dspAnalyzer()
+        analyzer.request(trackId: "mix", uri: file, durationSeconds: 4 * 3_600)
+        await analyzer.waitUntilIdle()
+        XCTAssertEqual(analyzer.state(of: "mix"), .failed, "a decode that ran would count as short and be tried again")
+    }
+
     func testATruncatedFileGetsThreeStrikesBeforeItIsWrittenOff() async throws {
         // Thirty seconds of audio claiming to be sixty: decoding it would read as a track that
         // goes quiet at 0:30, which is refused rather than published.
@@ -258,6 +266,11 @@ final class TrackAnalyzerTests: XCTestCase {
         analyzer.request(trackId: "vid", uri: uri, durationSeconds: 90)
         await analyzer.waitUntilIdle()
         XCTAssertFalse(analyzer.isAnalysed("vid"), "a 70 s copy does not describe a 90 s track")
+
+        // Asking again must not reopen the same copy: its length is not going to change, so the
+        // next tick would spend the same read to reach the same answer.
+        analyzer.request(trackId: "vid", uri: uri, durationSeconds: 90)
+        XCTAssertFalse(analyzer.isAnalysing("vid"), "the rejected copy is not read again")
     }
 
     func testASourceBackedTrackIsAnalysedFromItsYouTubeMatch() async throws {
@@ -296,5 +309,23 @@ final class TrackAnalyzerTests: XCTestCase {
         XCTAssertEqual(merged, [0.9, 0.8, 0.5, 0.5, 0.1, 0.2])
         XCTAssertNil(TrackAnalyzer.mergeMasks(size: 6, head: nil, tail: nil), "no model ran: keep the DSP estimate")
         XCTAssertNil(TrackAnalyzer.mergeMasks(size: 0, head: [1], tail: nil))
+    }
+
+    func testTheTailMaskWindowIsTakenFromTheEndSoTheMixOutIsCovered() throws {
+        let rate = 44_100.0
+        let samples = Int(30 * rate)
+        let head = try XCTUnwrap(TrackAnalyzer.maskWindow(sampleCount: samples, sampleRate: rate, fromEnd: false))
+        let tail = try XCTUnwrap(TrackAnalyzer.maskWindow(sampleCount: samples, sampleRate: rate, fromEnd: true))
+
+        XCTAssertEqual(head.offset, 0, "the head is masked from its first sample")
+        XCTAssertEqual(tail.count, head.count, "both take the same model-length span")
+        XCTAssertEqual(tail.offset + tail.count, samples, "the tail's window has to reach the mix-out")
+        XCTAssertGreaterThan(tail.offset, 0, "30 s is longer than the model's fixed input")
+
+        // A region the model can take whole is not trimmed from either end.
+        let short = 22_050
+        XCTAssertEqual(TrackAnalyzer.maskWindow(sampleCount: short, sampleRate: rate, fromEnd: true)?.offset, 0)
+        XCTAssertEqual(TrackAnalyzer.maskWindow(sampleCount: short, sampleRate: rate, fromEnd: true)?.count, short)
+        XCTAssertNil(TrackAnalyzer.maskWindow(sampleCount: 0, sampleRate: rate, fromEnd: false))
     }
 }
