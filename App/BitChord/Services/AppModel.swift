@@ -501,6 +501,7 @@ final class AppModel {
             OfflineBackupObserver(backup: offlineBackup, upcoming: { [weak self] in
                 Array((self?.player.queue.state.upcoming ?? []).prefix(AudioStreamCache.queueDepth))
             }),
+            HomeAssistantObserver(),
         ]
         observers.forEach(player.addObserver)
         self.observers = observers

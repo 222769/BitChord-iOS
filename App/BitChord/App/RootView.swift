@@ -80,28 +80,6 @@ struct AppShell: View {
             .task(id: updateIsDue) {
                 if updateIsDue { await updateNotice.showOnce(in: model.router) }
             }
-            // Mirror what's playing to Home Assistant when that integration is on.
-            .onChange(of: model.player.currentSong?.id) { _, _ in pushNowPlayingToHomeAssistant() }
-            .onChange(of: model.player.isPlaying) { _, _ in pushNowPlayingToHomeAssistant() }
-    }
-
-    /// Pushes the current track (or an idle state) to Home Assistant. A no-op unless the user has
-    /// turned the integration on and entered a server and token.
-    private func pushNowPlayingToHomeAssistant() {
-        guard let client = HomeAssistantSettings.shared.activeClient else { return }
-        let song = model.player.currentSong
-        let isPlaying = model.player.isPlaying
-        Task {
-            if let song {
-                let duration = song.durationMillis > 0 ? song.durationMillis / 1_000 : nil
-                await client.publishNowPlaying(
-                    title: song.title, artist: song.artist, album: song.albumName,
-                    artworkURL: song.artworkAt(ArtworkSize.lockScreen), isPlaying: isPlaying,
-                    durationSeconds: duration)
-            } else {
-                await client.clearNowPlaying()
-            }
-        }
     }
 
     /// The update comes up by itself only after the welcome, a crash question, and whatever the
