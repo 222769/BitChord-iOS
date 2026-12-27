@@ -295,6 +295,7 @@ struct SongDownloadRow: View {
     let accent: Color
 
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let store = CollectionsStore.shared(for: model)
@@ -323,10 +324,42 @@ struct SongDownloadRow: View {
             }
         case nil:
             if service.isDownloaded(song.videoId) {
-                SheetActionRow(symbol: AppSymbol.downloaded, label: L10n.savedToDownloads, value: L10n.delete, tint: accent, accent: accent,
-                               identifier: "songActions.download") {
-                    service.deleteDownload(song.videoId)
+                // Two taps on one row: the folder opens the Downloads folder, "Delete" removes the
+                // saved file. (A plain SheetActionRow has a single action, so this row is built by hand.)
+                HStack(alignment: .center, spacing: 18) {
+                    Image(systemName: AppSymbol.downloaded)
+                        .font(.system(size: 19, weight: .regular))
+                        .foregroundStyle(accent)
+                        .frame(width: 24)
+                        .accessibilityHidden(true)
+                    Text(L10n.savedToDownloads)
+                        .font(CollectionsType.body)
+                        .foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 16) {
+                        Button(action: openDownloadsFolder) {
+                            Image(systemName: "folder")
+                                .font(.system(size: 18, weight: .regular))
+                                .foregroundStyle(accent)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Open downloads folder")
+                        .accessibilityIdentifier("songActions.openDownloadsFolder")
+                        Button {
+                            service.deleteDownload(song.videoId)
+                        } label: {
+                            Text(L10n.delete)
+                                .font(CollectionsType.body)
+                                .foregroundStyle(accent)
+                                .lineLimit(1)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("songActions.deleteDownload")
+                    }
                 }
+                .padding(.horizontal, 22)
+                .padding(.vertical, 14)
+                .contentShape(Rectangle())
             } else if !isOffline {
                 SheetActionRow(symbol: AppSymbol.download, label: L10n.download, accent: accent, identifier: "songActions.download") {
                     // Stays open: the row it turns into is the progress.
@@ -334,6 +367,14 @@ struct SongDownloadRow: View {
                 }
             }
         }
+    }
+
+    /// Closes the sheet (and the player, if open) and opens the in-app Downloads folder page.
+    private func openDownloadsFolder() {
+        model.router.dismissSheet()
+        dismiss()
+        model.router.nowPlaying.close()
+        model.router.open(.downloads)
     }
 }
 
