@@ -589,7 +589,7 @@ private struct SettingsColophon: View {
             ("Discord", "https://discord.gg/pDdKfrdHY6"),
             ("Website", "https://bitchord.kushagrasingh.in/"),
         ]
-        var result = AttributedString("bitchord \(SettingsBackup.appVersion)")
+        var result = AttributedString("Waveon \(SettingsBackup.appVersion)")
         for (label, url) in links {
             result += AttributedString("  ")
             var link = AttributedString(label)

@@ -384,7 +384,7 @@ private struct WelcomeTitle: View {
     /// The app's name in its own colour, wherever the translation puts it.
     private var named: AttributedString {
         var string = AttributedString(text)
-        if let name = string.range(of: "BitChord") { string[name].foregroundColor = .accentColor }
+        if let name = string.range(of: "Waveon") { string[name].foregroundColor = .accentColor }
         return string
     }
 }

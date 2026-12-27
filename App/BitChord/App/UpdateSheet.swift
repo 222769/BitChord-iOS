@@ -69,7 +69,7 @@ struct UpdateSheet: View {
                 .scaledToFit()
                 .frame(width: 56, height: 56)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "BitChord \(update.version)")
+                Text(verbatim: "Waveon \(update.version)")
                     .font(.title2.bold())
                 Text(L10n.softwareUpdate)
                     .font(.subheadline)
