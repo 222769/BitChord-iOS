@@ -28,6 +28,24 @@ struct ExtractedStream: Sendable, Equatable {
     }
 }
 
+/// A watchable video stream for one videoId: either YouTube's HLS manifest (AVPlayer plays it
+/// natively, with its own audio and adaptive quality) or a muxed progressive URL (itag 18/22, audio
+/// baked in). Produced by ``InnerTubeStreamExtractor/extractVideo(videoId:maxHeight:)``. Video is a
+/// separate, best-effort path from audio playback: it never feeds the audio engine or its cache.
+public struct ResolvedVideoStream: Sendable, Equatable {
+    public var videoId: String
+    public var url: URL
+    /// True when ``url`` is an `.m3u8` HLS manifest (adaptive, audio included); false for a muxed
+    /// progressive file that needs ``headers`` on its fetch.
+    public var isHLS: Bool
+    /// Headers the media fetch must carry (progressive googlevideo URLs are bound to the client that
+    /// minted them). Empty for HLS.
+    public var headers: [String: String]
+    public var clientName: String
+    /// The muxed height when known; nil for HLS (quality is adaptive there).
+    public var height: Int?
+}
+
 /// How a walk over the catalog ended.
 enum ExtractionOutcome: Sendable, Equatable {
     case found(ExtractedStream)
@@ -101,6 +119,29 @@ actor InnerTubeStreamExtractor {
         var pending = Pending()
         return await extract(videoId: videoId, selection: selection, skip: skip, preferAuthenticated: preferAuthenticated,
                              probe: probe, pending: &pending)
+    }
+
+    /// Resolve a watchable video stream for `videoId` (the Watch-video feature), independent of the
+    /// audio walk and its caches. Walks the same proven catalog and takes the first client that
+    /// offers either an HLS manifest (preferred — AVPlayer plays it natively with adaptive quality
+    /// and its own audio) or a muxed progressive format (itag 18/22). Anonymous requests only, so
+    /// age-restricted or members-only videos are not covered yet. Returns nil when nothing playable
+    /// is on offer.
+    func extractVideo(videoId: String, maxHeight: Int = 720) async -> ResolvedVideoStream? {
+        for profile in catalog {
+            if Task.isCancelled { return nil }
+            guard let response = try? await requestPlayer(profile, videoId: videoId, auth: nil) else { continue }
+            if let manifest = response.streamingData?.hlsManifestUrl, let url = URL(string: manifest) {
+                return ResolvedVideoStream(videoId: videoId, url: url, isHLS: true,
+                                           headers: [:], clientName: profile.clientName, height: nil)
+            }
+            if let muxed = response.bestMuxedVideoFormat(maxHeight: maxHeight),
+               let stream = try? await makeStream(muxed, response: response, profile: profile, videoId: videoId) {
+                return ResolvedVideoStream(videoId: videoId, url: stream.url, isHLS: false,
+                                           headers: stream.headers, clientName: profile.clientName, height: muxed.height)
+            }
+        }
+        return nil
     }
 
     /// Keep the other answer across probe failures, scoped to one playback or download walk.

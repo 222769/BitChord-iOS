@@ -283,6 +283,17 @@ public actor StreamResolver {
         }
     }
 
+    // MARK: - Video (Watch video)
+
+    /// Resolve a watchable video stream for `videoId` (the Watch-video feature). Deliberately apart
+    /// from audio resolution: no URL cache, no verdict memory, no probe — a failure here must never
+    /// affect listening. Returns nil when nothing playable is offered (age-restricted, members-only,
+    /// or a track that is audio-only).
+    public func resolveVideo(_ videoId: String, maxHeight: Int = 720) async -> ResolvedVideoStream? {
+        guard YouTubeVideoId.isValid(videoId) else { return nil }
+        return await extractor.extractVideo(videoId: videoId, maxHeight: maxHeight)
+    }
+
     private func resolveDownload(_ videoId: String, selection: StreamSelection) async throws -> ResolvedYouTubeStream {
         guard YouTubeVideoId.isValid(videoId) else { throw StreamResolutionError.invalidVideoId(videoId) }
         await networkBlock.setRecoveryVideoId(videoId)

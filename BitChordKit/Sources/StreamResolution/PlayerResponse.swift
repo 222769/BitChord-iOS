@@ -72,6 +72,12 @@ struct PlayerResponse: Decodable {
         var isDrc: Bool?
         var xtags: String?
         var audioTrack: AudioTrack?
+        // Video-only on adaptive formats, both on progressive (muxed) ones. Used by the Watch-video
+        // path (see InnerTubeStreamExtractor.extractVideo); the audio selection ignores them.
+        var width: Int?
+        var height: Int?
+        var fps: Int?
+        var qualityLabel: String?
 
         struct AudioTrack: Decodable {
             var displayName: String?
@@ -80,6 +86,9 @@ struct PlayerResponse: Decodable {
         }
 
         var isAudio: Bool { mimeType?.hasPrefix("audio/") == true }
+        /// A `video/` format. In `streamingData.formats` it is muxed (carries audio too); in
+        /// `adaptiveFormats` it is video-only.
+        var isVideo: Bool { mimeType?.hasPrefix("video/") == true }
         var isMP4Audio: Bool { mimeType?.hasPrefix("audio/mp4") == true }
         var isWebMOpus: Bool { mimeType?.hasPrefix("audio/webm") == true && mimeType?.contains("opus") == true }
 
@@ -160,6 +169,15 @@ struct PlayerResponse: Decodable {
     /// read progressive streams) must not read as "no usable format".
     var audioFormats: [Format] {
         ((streamingData?.adaptiveFormats ?? []) + (streamingData?.formats ?? [])).filter(\.isAudio)
+    }
+
+    /// The best muxed (audio+video) progressive format at or under `maxHeight`, for the Watch-video
+    /// fallback when no HLS manifest is on offer. Muxed streams live only in `formats` (itag 18/22);
+    /// `adaptiveFormats` video is video-only and would play silent, so it is deliberately excluded.
+    func bestMuxedVideoFormat(maxHeight: Int = 720) -> Format? {
+        (streamingData?.formats ?? [])
+            .filter { $0.isVideo && ($0.height ?? 0) <= maxHeight }
+            .max { ($0.height ?? 0) < ($1.height ?? 0) }
     }
 
     /// Loudness for `format`, falling back to the response-wide figure.
