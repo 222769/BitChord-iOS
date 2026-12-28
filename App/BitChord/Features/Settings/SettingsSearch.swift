@@ -119,16 +119,16 @@ enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
     var symbol: String {
         switch self {
         case .sources: "square.3.stack.3d"
-        case .audio: "hifispeaker.fill"
-        case .playback: "play.circle.fill"
+        case .audio: "hifispeaker"
+        case .playback: "play.circle"
         case .transitions: "arrow.triangle.merge"
-        case .lyrics: "quote.bubble.fill"
-        case .appearance: "paintbrush.fill"
-        case .nowPlaying: "opticaldisc.fill"
-        case .downloadsStorage: "arrow.down.circle.fill"
+        case .lyrics: "quote.bubble"
+        case .appearance: "paintbrush"
+        case .nowPlaying: "opticaldisc"
+        case .downloadsStorage: "arrow.down.circle"
         case .replayBackup: "clock.arrow.circlepath"
-        case .advanced: "gearshape.2.fill"
-        case .about: "info.circle.fill"
+        case .advanced: "gearshape.2"
+        case .about: "info.circle"
         }
     }
 }

@@ -318,7 +318,7 @@ struct SettingsScreen: View {
             }
         case .listenTogether:
             let party = app.listenTogether.state
-            SettingsRow(symbol: "person.3.fill", title: L10n.listenTogether,
+            SettingsRow(symbol: "person.2", title: L10n.listenTogether,
                         subtitle: party.code.map { L10n.listenTogetherInParty($0) } ?? L10n.listenTogetherSubtitle,
                         badge: party.inParty && party.members.count > 1 ? "\(party.members.count)" : nil) {
                 router.open(.listenTogether)
