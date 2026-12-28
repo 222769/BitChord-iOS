@@ -231,19 +231,23 @@ struct LandscapePlayer: View {
                 let sleeveCanvas = model.panes.lyricsOpen
                     ? (model.canvas.canvas?.squareCoverArtwork ?? model.canvas.canvas)
                     : model.canvas.canvas
+                let videoActive = app.watchVideo.isActive
                 ZStack {
-                    PlayerSleeve(
-                        image: image,
-                        canvas: sleeveCanvas,
-                        isPlaying: player.isPlaying,
-                        pausedForTransition: router.nowPlaying.isMoving || model.sheet != nil,
-                        onCanvasRendered: { model.canvas.rendered = $0 }
-                    )
-                    .docked(open: rect, shape: ArtworkShape(corner: 10, castsShadow: image != nil), pose: pose)
-                    .animation(.timingCurve(0.215, 0.61, 0.355, 1, duration: 0.5), value: player.playWhenReady)
-                    .animation(.timingCurve(0.215, 0.61, 0.355, 1, duration: 0.5), value: model.scrub.scrubbing)
-                    // The sleeve takes no touches; the Best Part pill on its foot does.
-                    .allowsHitTesting(false)
+                    // Hidden while inline video is up, so the picture isn't doubled over the cover.
+                    if !videoActive {
+                        PlayerSleeve(
+                            image: image,
+                            canvas: sleeveCanvas,
+                            isPlaying: player.isPlaying,
+                            pausedForTransition: router.nowPlaying.isMoving || model.sheet != nil,
+                            onCanvasRendered: { model.canvas.rendered = $0 }
+                        )
+                        .docked(open: rect, shape: ArtworkShape(corner: 10, castsShadow: image != nil), pose: pose)
+                        .animation(.timingCurve(0.215, 0.61, 0.355, 1, duration: 0.5), value: player.playWhenReady)
+                        .animation(.timingCurve(0.215, 0.61, 0.355, 1, duration: 0.5), value: model.scrub.scrubbing)
+                        // The sleeve takes no touches; the Best Part pill on its foot does.
+                        .allowsHitTesting(false)
+                    }
                     // The inline "Watch video" picture, over the cover and driven by the transport.
                     // A 16:9 panel centred on the sleeve, so a wide video reads as replacing the cover.
                     if let stream = app.watchVideo.stream {
@@ -251,13 +255,16 @@ struct LandscapePlayer: View {
                             stream: stream,
                             isPlaying: player.isPlaying,
                             position: player.position,
+                            onTogglePlay: { player.togglePlayPause() },
                             onFullscreen: { app.watchVideo.enterFullscreen(player: player) }
                         )
                         .frame(width: rect.width, height: rect.width * 9 / 16)
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                         .position(x: rect.midX, y: rect.midY)
                     }
-                    ArtworkFootOverlay(song: song, model: model, rect: rect, pose: pose, visible: !model.panes.panelOpen)
+                    if !videoActive {
+                        ArtworkFootOverlay(song: song, model: model, rect: rect, pose: pose, visible: !model.panes.panelOpen)
+                    }
                 }
             }
         }

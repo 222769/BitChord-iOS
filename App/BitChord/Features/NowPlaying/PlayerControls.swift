@@ -624,26 +624,27 @@ struct PlayerActionRow: View {
     }
 
     var body: some View {
-        HStack {
-            BottomGlyph(symbol: AppSymbol.lyricsQuote, highlighted: panes.lyricsOpen,
-                        label: panes.lyricsOpen ? L10n.closeLyrics : L10n.openLyrics) {
-                Haptics.shared.play(.tap)
-                onToggleLyrics()
-            }
-            .accessibilityIdentifier("nowPlaying.lyrics")
-            Spacer(minLength: 8)
+        ZStack {
+            // The audio/video switch, centred (YouTube-style).
             PlayerModeToggle()
-            Spacer(minLength: 8)
-            if settings.showListenTogetherButton || party.inParty {
-                outputPill
-            } else {
-                BottomGlyph(symbol: "headphones", label: L10n.audioOutput) {
+            HStack(spacing: 0) {
+                BottomGlyph(symbol: AppSymbol.lyricsQuote, highlighted: panes.lyricsOpen,
+                            label: panes.lyricsOpen ? L10n.closeLyrics : L10n.openLyrics) {
                     Haptics.shared.play(.tap)
-                    onOpenOutput()
+                    onToggleLyrics()
                 }
-                .accessibilityIdentifier("nowPlaying.output")
-            }
-            Spacer(minLength: 8)
+                .accessibilityIdentifier("nowPlaying.lyrics")
+                Spacer().frame(width: 10)
+                if settings.showListenTogetherButton || party.inParty {
+                    outputPill
+                } else {
+                    BottomGlyph(symbol: "hifispeaker.2.fill", label: L10n.audioOutput) {
+                        Haptics.shared.play(.tap)
+                        onOpenOutput()
+                    }
+                    .accessibilityIdentifier("nowPlaying.output")
+                }
+                Spacer()
             BottomGlyph(symbol: AppSymbol.queue, highlighted: panes.queueOpen, label: L10n.upNext) {
                 Haptics.shared.play(panes.queueOpen ? .tap : .expand)
                 onToggleQueue()
@@ -674,6 +675,7 @@ struct PlayerActionRow: View {
                 }
             }
             .accessibilityIdentifier("nowPlaying.queue")
+            }
         }
     }
 
@@ -691,7 +693,7 @@ struct PlayerActionRow: View {
 
     private var outputPill: some View {
         Pill {
-            PillSegment(symbol: "headphones", highlighted: false, width: 64, label: L10n.audioOutput) {
+            PillSegment(symbol: "hifispeaker.2.fill", highlighted: false, width: 64, label: L10n.audioOutput) {
                 Haptics.shared.play(.tap)
                 onOpenOutput()
             }

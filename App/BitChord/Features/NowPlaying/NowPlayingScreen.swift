@@ -411,7 +411,8 @@ private struct PortraitPlayer: View {
                                         fadeFraction: NowPlayingLayout.heroFadeFraction * bannerHeight / heroHeight)
                 )
                 .animation(resize, value: portrait)
-                .opacity(main ? 1 : 0)
+                // Hidden while inline video is up, so the picture isn't doubled over the cover.
+                .opacity(main && !app.watchVideo.isActive ? 1 : 0)
                 .animation(NowPlayingMotion.collapse, value: main)
                 // Under the handle and the scrim until the player has faded out, then over it: raised
                 // as soon as the sheet moved, the handle, the caption and the scrim vanished at once
@@ -701,8 +702,9 @@ private struct PortraitPlayer: View {
                     scale: PlayerArtworkPose.portraitScale(isPlaying: player.playWhenReady),
                     offset: CGSize(width: PlayerSkipSwipe.artworkOffset(translation: model.swipeTranslation), height: -model.queuePull * 36)
                 ) : .rest
+                let videoActive = app.watchVideo.isActive
                 ZStack {
-                    if !(main && hero) {
+                    if !(main && hero), !videoActive {
                         let sleeveCanvas = main
                             ? model.canvas.canvas
                             : (model.panes.lyricsOpen ? model.canvas.canvas?.squareCoverArtwork : nil)
@@ -720,7 +722,9 @@ private struct PortraitPlayer: View {
                         // The sleeve takes no touches; the Best Part pill on its foot does.
                         .allowsHitTesting(false)
                     }
-                    ArtworkFootOverlay(song: song, model: model, rect: rect, pose: pose, visible: main)
+                    if !videoActive {
+                        ArtworkFootOverlay(song: song, model: model, rect: rect, pose: pose, visible: main)
+                    }
                 }
             }
         }
@@ -741,6 +745,7 @@ private struct PortraitPlayer: View {
                 stream: stream,
                 isPlaying: player.isPlaying,
                 position: player.position,
+                onTogglePlay: { player.togglePlayPause() },
                 onFullscreen: { app.watchVideo.enterFullscreen(player: player) }
             )
             .frame(width: width, height: height)

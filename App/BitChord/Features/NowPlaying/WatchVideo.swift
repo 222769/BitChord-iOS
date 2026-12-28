@@ -99,7 +99,7 @@ struct PlayerModeToggle: View {
         @Bindable var watch = app.watchVideo
         let videoOn = watch.isActive
         HStack(spacing: 0) {
-            segment(symbol: "headphones", selected: !videoOn, label: L10n.audioOutput) {
+            segment(symbol: "music.note", selected: !videoOn, label: "Audio") {
                 if videoOn { watch.close(player: player) }
             }
             segment(symbol: "play.rectangle.fill", selected: videoOn, label: "Watch video") {
@@ -144,13 +144,27 @@ struct InlineVideoSurface: View {
     let stream: ResolvedVideoStream
     var isPlaying: Bool
     var position: TimeInterval
+    var onTogglePlay: () -> Void
     var onFullscreen: () -> Void
 
     var body: some View {
         InlineVideoLayer(url: stream.url, headers: stream.headers, isPlaying: isPlaying, position: position)
             .background(Color.black)
             .contentShape(Rectangle())
-            .onTapGesture { onFullscreen() }
+            // Tapping the picture plays/pauses (it is driven by the transport); the corner glyph
+            // opens fullscreen.
+            .onTapGesture { onTogglePlay() }
+            .overlay {
+                // A centred play glyph while paused, so the picture reads as a real player.
+                if !isPlaying {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 26, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 54, height: 54)
+                        .background(.black.opacity(0.4), in: Circle())
+                        .allowsHitTesting(false)
+                }
+            }
             .overlay(alignment: .bottomTrailing) {
                 glyph("arrow.up.left.and.arrow.down.right", label: "Full screen", action: onFullscreen)
             }
