@@ -23,9 +23,11 @@ public struct ParsedPartyInvite: Hashable, Sendable {
 /// `consume(Intent)` entry point is `PartyInviteInbox/consume(url:)` here — iOS delivers
 /// deep links as `URL`, not intents.)
 public enum JamInviteLink {
-    public static let origin = "https://bitchord.kushagrasingh.in"
+    public static let origin = "https://waveon.hxmedia.com"
 
-    private static let host = "bitchord.kushagrasingh.in"
+    private static let host = "waveon.hxmedia.com"
+    /// Older links pointed at the upstream project's domain; still parsed so they keep working.
+    private static let legacyWebHost = "bitchord.kushagrasingh.in"
     /// The scheme Waveon emits for invite links and QR codes. `bitchord` is still accepted on the way
     /// in so links shared by older builds keep working.
     private static let customScheme = "waveon"
@@ -57,7 +59,7 @@ public enum JamInviteLink {
         // Matched entire against the raw string, like the Kotlin regex: Foundation's
         // `URL.path` normalizes a trailing slash away, so the raw path is what decides
         // whether "/invite/ABC123/" or "/invite/ABC123/extra" is an invite (it is not).
-        if scheme == "https" && host == Self.host {
+        if scheme == "https" && (host == Self.host || host == Self.legacyWebHost) {
             guard let path = Self.rawPath(of: value),
                   path.count == "/invite/".count + PartyLimits.codeLength,
                   path.hasPrefix("/invite/"),
