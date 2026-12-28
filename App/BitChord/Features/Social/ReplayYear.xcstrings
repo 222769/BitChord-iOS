@@ -309,10 +309,10 @@
     },
     "replay_year_opener_end" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "in BitChord" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "in Waveon" } },
         "fa" : { "stringUnit" : { "state" : "translated", "value" : "شما در بیت‌کورد" } },
         "ko" : { "stringUnit" : { "state" : "translated", "value" : "년" } },
-        "sv" : { "stringUnit" : { "state" : "translated", "value" : "i BitChord" } },
+        "sv" : { "stringUnit" : { "state" : "translated", "value" : "i Waveon" } },
         "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "年" } }
       }
     },
@@ -320,9 +320,9 @@
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Your" } },
         "fa" : { "stringUnit" : { "state" : "translated", "value" : "سال" } },
-        "ko" : { "stringUnit" : { "state" : "translated", "value" : "BitChord에서의" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "Waveon에서의" } },
         "sv" : { "stringUnit" : { "state" : "translated", "value" : "Ditt" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "你在 BitChord 的" } }
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "你在 Waveon 的" } }
       }
     },
     "replay_year_played_times_one" : {

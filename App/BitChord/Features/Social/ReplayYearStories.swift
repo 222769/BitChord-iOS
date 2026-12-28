@@ -493,7 +493,7 @@ struct ReplayYearChrome: View {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 WaveMark(height: 17, tint: .white.opacity(0.9))
-                Text(verbatim: "BitChord")
+                Text(verbatim: "Waveon")
                     .font(.headline.weight(.bold))
                     .foregroundStyle(.white.opacity(0.9))
                     .fixedSize()
