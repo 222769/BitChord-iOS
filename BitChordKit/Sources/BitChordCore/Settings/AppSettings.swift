@@ -935,7 +935,7 @@ public final class AppSettings {
         didSet { write(.discordButton2Text, discordButton2Text) }
     }
 
-    public var discordButton2Visible: Bool = true {
+    public var discordButton2Visible: Bool = false {
         didSet { write(.discordButton2Visible, discordButton2Visible) }
     }
 
@@ -1415,7 +1415,7 @@ public final class AppSettings {
         discordButton1Text = readString(.discordButton1Text) ?? ""
         discordButton1Visible = readBool(.discordButton1Visible, default: true)
         discordButton2Text = readString(.discordButton2Text) ?? ""
-        discordButton2Visible = readBool(.discordButton2Visible, default: true)
+        discordButton2Visible = readBool(.discordButton2Visible, default: false)
         discordInfoDismissed = readBool(.discordInfoDismissed, default: false)
 
         isLoading = false

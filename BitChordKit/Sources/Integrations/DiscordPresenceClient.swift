@@ -66,9 +66,9 @@ public final class DiscordPresenceClient: Sendable {
     /// application at https://discord.com/developers/applications and swap in
     /// its id to attribute artwork and buttons under your own app.
     public static let applicationId = "1411019391843172514"
-    public static let projectURL = "https://github.com/kushagrasinghx/BitChord"
+    public static let projectURL = "https://hxmedia.net"
     public static let defaultButton1 = "Listen on YouTube Music"
-    public static let defaultButton2 = "Visit BitChord"
+    public static let defaultButton2 = "Visit Waveon"
     /// Discord draws the sleeve at roughly 96dp; 480px covers it on any density.
     public static let artworkPixels = 480
     /// Sleeve for tracks with no usable artwork. Must be fetchable by
