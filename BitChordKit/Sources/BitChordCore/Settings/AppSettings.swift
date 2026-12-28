@@ -479,7 +479,7 @@ public final class AppSettings {
         didSet { write(.hideHomeMoods, hideHomeMoods) }
     }
 
-    public var squareVideoThumbnails = false {
+    public var squareVideoThumbnails = true {
         didSet { write(.squareVideoThumbnails, squareVideoThumbnails) }
     }
 
@@ -1319,7 +1319,7 @@ public final class AppSettings {
         hideRecents = readBool(.hideRecents, default: false)
         hideHomeVideos = readBool(.hideHomeVideos, default: false)
         hideHomeMoods = readBool(.hideHomeMoods, default: false)
-        squareVideoThumbnails = readBool(.squareVideoThumbnails, default: false)
+        squareVideoThumbnails = readBool(.squareVideoThumbnails, default: true)
         fullBleedArtwork = readBool(.fullBleedArtwork, default: true)
         legacyMeshGradient = readBool(.legacyMeshGradient, default: false)
         portraitCoverArt = readBool(.portraitCoverArt, default: false)

@@ -110,13 +110,6 @@ struct LandscapePlayer: View {
         .overlayPreferenceValue(ArtworkSlotKey.self) { slots in
             artworkOverlay(slots)
         }
-        // The YouTube-style audio/video switch, at the top over everything.
-        .overlay(alignment: .top) {
-            if player.currentSong != nil {
-                PlayerModeToggle()
-                    .padding(.top, 28)
-            }
-        }
         .gesture(
             DragGesture(minimumDistance: 20, coordinateSpace: .global)
                 .updating($dragging) { _, state, _ in state = true }

@@ -632,6 +632,8 @@ struct PlayerActionRow: View {
             }
             .accessibilityIdentifier("nowPlaying.lyrics")
             Spacer(minLength: 8)
+            PlayerModeToggle()
+            Spacer(minLength: 8)
             if settings.showListenTogetherButton || party.inParty {
                 outputPill
             } else {

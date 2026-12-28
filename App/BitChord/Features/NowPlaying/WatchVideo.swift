@@ -126,7 +126,7 @@ struct PlayerModeToggle: View {
             Image(systemName: symbol)
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(selected ? Color.black : Color.white.opacity(0.9))
-                .frame(width: 44, height: 28)
+                .frame(width: 40, height: 34)
                 .background { if selected { Capsule().fill(.white) } }
                 .contentShape(Capsule())
         }
