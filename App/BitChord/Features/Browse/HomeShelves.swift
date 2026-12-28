@@ -245,28 +245,15 @@ private struct RecentTrackRow: View {
     let onOpen: (ShelfItem) -> Void
     var onMenu: ((ShelfItem) -> Void)?
 
-    /// Set when the hold opened the sheet: the fill clears and the release isn't a tap. A new touch
-    /// clears it, and so does the button when it skips (Search's `holdWithoutTap`).
-    @State private var held = false
-
     var body: some View {
-        // A button, so the row lights under the finger and clears on a scroll, as Search's rows
-        // do. The More button sits over the row rather than in its label, a button of its own.
-        Button {
-            if held { held = false } else { onOpen(item) }
-        } label: {
-            row.contentShape(Rectangle())
-        }
-        .buttonStyle(SwipeableRowButtonStyle(swiping: held))
-        .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0.4)
-                .onChanged { _ in held = false }
-                .onEnded { _ in
-                    held = true
-                    onMenu?(item)
-                }
-        )
-        .overlay(alignment: .trailing) { if onMenu != nil { moreButton } }
+        // Tap + hold as plain gestures, not a Button: a press adds no gesture, so the sideways shelf
+        // scrolls straight through the row. (The old Button + simultaneous long-press swallowed the
+        // horizontal drag, so the shelf only scrolled from the gaps.) Matches the shelf cards' hold.
+        row
+            .contentShape(Rectangle())
+            .onTapGesture { onOpen(item) }
+            .onLongPressGesture(minimumDuration: 0.4) { onMenu?(item) }
+            .overlay(alignment: .trailing) { if onMenu != nil { moreButton } }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { onOpen(item) }
