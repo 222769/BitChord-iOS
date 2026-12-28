@@ -48,13 +48,23 @@ final class CarRemoteSettings {
 final class CarRemoteServer: @unchecked Sendable {
     static let shared = CarRemoteServer()
 
+    /// What the server is doing, for the Settings screen to show.
+    enum Status: Sendable, Equatable {
+        case off
+        case starting
+        case running(UInt16)
+        case unavailable
+    }
+
     private let queue = DispatchQueue(label: "net.hxmedia.waveon.carremote")
     private let lock = NSLock()
     private var snapshot = CarNowPlaying()
     private var listener: NWListener?
     private var desiredPort: UInt16?
-    /// The port the listener actually came up on, if any (read for the UI; main-actor hop).
-    private var _runningPort: UInt16?
+    private var _status: Status = .off
+    /// Bounded retries so a listener that got stuck in `.waiting` (e.g. created before Local Network
+    /// permission was granted) is recreated until it actually binds.
+    private var retryCount = 0
 
     private init() {
         // iOS tears the listener down in the background; bring it back when we're foregrounded again.
@@ -72,28 +82,44 @@ final class CarRemoteServer: @unchecked Sendable {
     func apply(enabled: Bool, port: UInt16) {
         queue.async {
             self.desiredPort = enabled ? port : nil
+            self.retryCount = 0
             if let port = self.desiredPort { self.startListener(on: port) } else { self.stopListener() }
         }
     }
 
-    func runningPort(_ completion: @escaping (UInt16?) -> Void) {
-        queue.async { let value = self._runningPort; DispatchQueue.main.async { completion(value) } }
+    func status(_ completion: @escaping (Status) -> Void) {
+        queue.async { let value = self._status; DispatchQueue.main.async { completion(value) } }
     }
 
     private func startListener(on port: UInt16) {
         stopListener()
+        _status = .starting
         let params = NWParameters.tcp
         params.allowLocalEndpointReuse = true
         guard let nwPort = NWEndpoint.Port(rawValue: port),
-              let listener = try? NWListener(using: params, on: nwPort) else { return }
+              let listener = try? NWListener(using: params, on: nwPort) else {
+            _status = .unavailable
+            return
+        }
         // Advertising a Bonjour service makes iOS grant local-network access (so incoming LAN
         // connections are accepted) and lets the phone be discovered on the network.
         listener.service = NWListener.Service(name: nil, type: "_waveon._tcp", domain: nil)
         listener.stateUpdateHandler = { [weak self] state in
+            guard let self else { return }
             switch state {
-            case .ready: self?._runningPort = port
-            case .failed, .cancelled: self?._runningPort = nil
-            default: break
+            case .ready:
+                self.retryCount = 0
+                self._status = .running(port)
+            case .waiting:
+                // Usually: Local Network permission still resolving, or the port is momentarily busy.
+                // Recreate the listener so a fresh one binds once permission is granted.
+                self._status = .starting
+                self.scheduleRetry(port)
+            case .failed:
+                self._status = .unavailable
+                self.scheduleRetry(port)
+            default:
+                break
             }
         }
         listener.newConnectionHandler = { [weak self] connection in self?.accept(connection) }
@@ -101,10 +127,19 @@ final class CarRemoteServer: @unchecked Sendable {
         self.listener = listener
     }
 
+    private func scheduleRetry(_ port: UInt16) {
+        guard desiredPort == port, retryCount < 8 else { return }
+        retryCount += 1
+        queue.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, self.desiredPort == port else { return }
+            self.startListener(on: port)
+        }
+    }
+
     private func stopListener() {
         listener?.cancel()
         listener = nil
-        _runningPort = nil
+        _status = desiredPort == nil ? .off : .starting
     }
 
     // MARK: Snapshot (written by the observer on the main actor)

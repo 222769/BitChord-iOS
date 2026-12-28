@@ -7,6 +7,7 @@ struct CarRemoteSettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var store = CarRemoteSettings.shared
     @State private var ipAddress: String?
+    @State private var status: CarRemoteServer.Status = .off
 
     var body: some View {
         @Bindable var store = store
@@ -20,6 +21,13 @@ struct CarRemoteSettingsSheet: View {
 
                 if store.enabled {
                     Section {
+                        LabeledContent("Status") {
+                            HStack(spacing: 6) {
+                                Image(systemName: statusLine.ok ? "checkmark.circle.fill" : "circle.dotted")
+                                    .foregroundStyle(statusLine.ok ? Color.green : Color.secondary)
+                                Text(statusLine.text).foregroundStyle(.secondary)
+                            }
+                        }
                         if let address {
                             LabeledContent("Address") {
                                 Text(address)
@@ -38,7 +46,7 @@ struct CarRemoteSettingsSheet: View {
                     } header: {
                         Text("Open in a browser")
                     } footer: {
-                        Text("On a phone, tablet, or car screen on the same Wi-Fi, type this into any web browser.")
+                        Text("Keep Waveon open on this phone, then on another device on the same Wi-Fi type this address into any web browser. Some guest or public Wi-Fi networks block devices from talking to each other \u{2014} if it won't connect, try your home Wi-Fi or a personal hotspot.")
                     }
 
                     Section {
@@ -53,9 +61,22 @@ struct CarRemoteSettingsSheet: View {
             }
             .navigationTitle("Car web remote")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear { ipAddress = CarRemoteServer.localIPv4() }
+            .onAppear {
+                ipAddress = CarRemoteServer.localIPv4()
+                // Opening this screen (re)starts a fresh listener, recovering a stuck one.
+                if store.enabled { applyServer() }
+            }
             .onChange(of: store.enabled) { applyServer() }
             .onChange(of: store.port) { applyServer() }
+            .task {
+                // Reflect the live server state while the sheet is open.
+                while !Task.isCancelled {
+                    status = await withCheckedContinuation { continuation in
+                        CarRemoteServer.shared.status { continuation.resume(returning: $0) }
+                    }
+                    try? await Task.sleep(for: .milliseconds(1200))
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
@@ -64,6 +85,15 @@ struct CarRemoteSettingsSheet: View {
                     }
                 }
             }
+        }
+    }
+
+    private var statusLine: (text: String, ok: Bool) {
+        switch status {
+        case .off: return ("Off", false)
+        case .starting: return ("Starting\u{2026}", false)
+        case .running(let port): return ("Running on port \(port)", true)
+        case .unavailable: return ("Not reachable \u{2014} check Settings \u{203A} Waveon \u{203A} Local Network", false)
         }
     }
 
