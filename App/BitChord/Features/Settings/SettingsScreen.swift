@@ -42,6 +42,7 @@ struct SettingsScreen: View {
     @State private var showExporter = false
     @State private var showImporter = false
     @State private var showHomeAssistant = false
+    @State private var showCarRemote = false
 
     var body: some View {
         let search = SettingsSearch(query)
@@ -104,6 +105,7 @@ struct SettingsScreen: View {
             }
         }
         .sheet(isPresented: $showHomeAssistant) { HomeAssistantSettingsSheet() }
+        .sheet(isPresented: $showCarRemote) { CarRemoteSettingsSheet() }
         .sheet(item: $picking) { target in qualitySheet(target) }
         .sheet(isPresented: $pickingDownloadQuality) { downloadQualitySheet }
         .sheet(isPresented: $pickingAutomixPerformance) { automixPerformanceSheet }
@@ -195,6 +197,12 @@ struct SettingsScreen: View {
             SettingsRow(symbol: "house.fill", title: "Home Assistant [BETA]",
                         subtitle: "Publish now playing") {
                 showHomeAssistant = true
+            }
+
+        case .carRemote:
+            SettingsRow(symbol: "car.fill", title: "Car web remote",
+                        subtitle: "Control from a browser") {
+                showCarRemote = true
             }
 
         case .source:

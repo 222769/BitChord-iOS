@@ -38,6 +38,12 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+		<key>NSLocalNetworkUsageDescription</key>
+		<string>Waveon can host a web remote on your local network so a browser — for example a car’s screen — can see and control what’s playing.</string>
+		<key>NSBonjourServices</key>
+		<array>
+			<string>_waveon._tcp</string>
+		</array>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>INPlayMediaIntent</string>

@@ -505,6 +505,7 @@ final class AppModel {
                 Array((self?.player.queue.state.upcoming ?? []).prefix(AudioStreamCache.queueDepth))
             }),
             HomeAssistantObserver(),
+            CarRemoteObserver(),
         ]
         observers.forEach(player.addObserver)
         self.observers = observers
@@ -516,6 +517,9 @@ final class AppModel {
         guard launch.integratesWithSystem else { return }
         // Open the Home Assistant control link if it's configured (self-reconnects on foreground).
         haControl.reconnect()
+        // Start the car web remote if the user turned it on (self-restarts on foreground).
+        CarRemoteServer.shared.apply(enabled: CarRemoteSettings.shared.enabled,
+                                     port: UInt16(CarRemoteSettings.shared.port))
         Task { [weak self] in
             guard let self else { return }
             await self.accounts.restore()

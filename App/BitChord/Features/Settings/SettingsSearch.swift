@@ -44,7 +44,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
     // No header: the account and the party.
     case account, listenTogether
     // Integrations
-    case homeAssistant
+    case homeAssistant, carRemote
     // Audio quality
     case source, onWifi, onMobileData, dolbyAtmos, directSourceStream
     // Downloads
@@ -166,6 +166,7 @@ enum SettingsCatalog {
             ]),
             SettingsGroupSpec(id: "integrations", header: "Integrations", rows: [
                 row(.homeAssistant, "Home Assistant", "smart home", "now playing", "hass", "homeassistant"),
+                row(.carRemote, "Car web remote", "browser", "web", "car", "remote", "control", "wi-fi"),
             ]),
             SettingsGroupSpec(id: "audioQuality", header: L10n.audioQuality, rows: [
                 row(.source, L10n.source, L10n.sourcesSubtitle, "addon", "lossless"),
