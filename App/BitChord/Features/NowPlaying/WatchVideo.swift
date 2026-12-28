@@ -21,68 +21,99 @@ import SwiftUI
 @MainActor
 @Observable
 final class WatchVideoModel {
-    /// The video showing inline, or nil when off.
+    /// The video showing inline, or nil when no video is up for the current track (off, resolving, or
+    /// the track simply has none). The picture is only ever for the track playing now.
     private(set) var stream: ResolvedVideoStream?
-    /// The `videoId` the current ``stream`` was resolved for, so a stream left over from a previous
-    /// track can be told apart from one for the track playing now. Cleared with the stream.
+    /// The `videoId` the current ``stream`` was resolved for, so a stream can never be shown over a
+    /// different track. Always set and cleared together with ``stream``.
     private(set) var streamVideoId: String?
     /// Resolving a stream. The glyph dims while this is true (no spinner, per the motion rule).
     private(set) var resolving = false
-    /// A track with no video was asked for; drives the glyph's alert.
+    /// Whether the user has turned video mode on. It *stays on across track changes*: each new track's
+    /// video is resolved automatically, and a track with no video shows the cover art without leaving
+    /// video mode, so the next track that has one resumes. This is the toggle's source of truth.
+    private(set) var videoMode = false
+    /// A track with no video was asked for *by tapping the toggle*; drives the glyph's alert. Not set on
+    /// an auto-advance to a track without a video — that silently shows the cover art.
     var unavailable = false
     /// The fullscreen player is up over the inline one.
     var fullscreen = false
 
     /// Whether the audio engine was playing when fullscreen took the audio, so it can be restored.
     @ObservationIgnored private var wasPlayingBeforeFullscreen = false
+    /// Rises on every resolve so a slower earlier one can't overwrite a newer track's picture or the
+    /// cleared state after video is turned off.
+    @ObservationIgnored private var resolveToken = 0
 
+    /// A picture is actually showing (resolved for the current track). Distinct from ``videoMode``,
+    /// which is the user's intent and can be on while a particular track has no video.
     var isActive: Bool { stream != nil }
 
-    /// Turn inline video on for the current track, or off if it is already on.
+    /// Toggle video mode: on for the current track, or off.
     func toggle(player: PlayerController, resolver: StreamResolver) {
-        if isActive {
-            close(player: player)
-            return
+        if videoMode {
+            turnOff()
+        } else {
+            turnOn(player: player, resolver: resolver)
         }
-        guard !resolving, let videoId = player.currentSong?.videoId else { return }
+    }
+
+    /// Turn video mode on and resolve the current track's video.
+    func turnOn(player: PlayerController, resolver: StreamResolver) {
+        videoMode = true
+        resolveCurrent(player: player, resolver: resolver, announceIfMissing: true)
+    }
+
+    /// Turn video mode off, leaving the audio engine playing exactly as it was.
+    func turnOff() {
+        videoMode = false
+        resolving = false
+        resolveToken &+= 1 // cancel any in-flight resolve
+        stream = nil
+        streamVideoId = nil
+        fullscreen = false
+    }
+
+    /// The track changed. With video mode on, drop the old picture at once and resolve the new track's
+    /// video (keeping video mode on whether or not it has one); with video mode off, nothing to do.
+    /// Safe to call on every track change *and* whenever a player screen appears, from any layout — so
+    /// the picture always matches the song, even if the track changed while the full player was away (a
+    /// skip from the mini player, the Lock Screen, CarPlay, or an auto-advance).
+    func trackChanged(player: PlayerController, resolver: StreamResolver) {
+        guard videoMode else { return }
+        if streamVideoId != player.currentSong?.videoId {
+            stream = nil
+            streamVideoId = nil
+            fullscreen = false
+        }
+        resolveCurrent(player: player, resolver: resolver, announceIfMissing: false)
+    }
+
+    /// Resolve the current track's video into ``stream``. No-op if video mode is off or the current
+    /// track's picture is already up. Supersedes any earlier in-flight resolve via ``resolveToken``.
+    private func resolveCurrent(player: PlayerController, resolver: StreamResolver, announceIfMissing: Bool) {
+        guard videoMode, let videoId = player.currentSong?.videoId else { return }
+        if stream != nil, streamVideoId == videoId { return } // already showing this track's video
         resolving = true
+        resolveToken &+= 1
+        let token = resolveToken
         Task {
             let resolved = await resolver.resolveVideo(videoId)
+            // Superseded by a newer resolve or by turnOff: that call now owns `resolving` and the state.
+            guard token == resolveToken else { return }
             resolving = false
-            // The track can change while the stream resolves (a skip, or an auto-advance). Don't put
-            // up a picture for a song that is no longer playing — it would linger over the new track.
-            guard player.currentSong?.videoId == videoId else { return }
+            // The track may have changed while resolving, or video mode turned off.
+            guard videoMode, player.currentSong?.videoId == videoId else { return }
             guard let resolved else {
-                unavailable = true
+                // No video for this track — stay in video mode and show the cover art.
+                stream = nil
+                streamVideoId = nil
+                if announceIfMissing { unavailable = true }
                 return
             }
             stream = resolved
             streamVideoId = videoId
         }
-    }
-
-    /// Turn inline video off, leaving the audio engine playing exactly as it was.
-    func close(player: PlayerController) {
-        stream = nil
-        streamVideoId = nil
-        fullscreen = false
-    }
-
-    /// The track changed under the video: drop it. The engine is untouched — the new track plays its
-    /// own audio, and its video is found on demand if the glyph is tapped again.
-    func trackChanged() {
-        stream = nil
-        streamVideoId = nil
-        fullscreen = false
-    }
-
-    /// Drop a stream that belongs to a different track than the one playing now. Safe to call on every
-    /// track change *and* whenever a player screen appears, from any layout — so a video started on one
-    /// track can never linger over the next, even if the track changed while the full player was away
-    /// (a skip from the mini player, the Lock Screen, CarPlay, or an auto-advance).
-    func reconcile(currentVideoId: String?) {
-        guard stream != nil, streamVideoId != currentVideoId else { return }
-        trackChanged()
     }
 
     // MARK: Fullscreen
@@ -115,14 +146,16 @@ struct PlayerModeToggle: View {
 
     var body: some View {
         @Bindable var watch = app.watchVideo
-        let videoOn = watch.isActive
+        // The toggle follows video *mode* (the user's intent), not whether a picture happens to be up —
+        // so it stays on "Video" across a track with no video, and dims (not flips) while one resolves.
+        let videoOn = watch.videoMode
         HStack(spacing: 0) {
             segment(symbol: "music.note", selected: !videoOn, label: "Audio") {
-                if videoOn { watch.close(player: player) }
+                if videoOn { watch.turnOff() }
             }
             segment(symbol: "play.rectangle.fill", selected: videoOn, label: "Watch video") {
                 guard !videoOn else { return }
-                watch.toggle(player: player, resolver: app.streamResolver)
+                watch.turnOn(player: player, resolver: app.streamResolver)
             }
         }
         .padding(3)

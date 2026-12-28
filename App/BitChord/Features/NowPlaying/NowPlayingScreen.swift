@@ -502,11 +502,11 @@ private struct PortraitPlayer: View {
                     .background(Color.black.ignoresSafeArea())
             }
         }
-        // A skip or an auto-advance under the video retires it; the new track keeps its own audio.
-        // `initial: true` also reconciles when this screen appears, so a video left over from a track
-        // that changed while the player was minimized never lingers over the song now playing.
+        // In video mode, a skip or an auto-advance resolves the new track's video (cover art if it has
+        // none); `initial: true` does the same when this screen appears, so the picture always matches
+        // the song even if the track changed while the player was minimized. Off, this is a no-op.
         .onChange(of: player.currentSong?.videoId, initial: true) { _, _ in
-            app.watchVideo.reconcile(currentVideoId: player.currentSong?.videoId)
+            app.watchVideo.trackChanged(player: player, resolver: app.streamResolver)
         }
         .onChange(of: heroMode, initial: true) { _, now in
             router.nowPlaying.reportBanner(now)
