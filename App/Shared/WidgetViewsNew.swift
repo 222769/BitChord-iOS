@@ -466,7 +466,7 @@ struct StyledWideContent: View {
                             Image(systemName: "waveform")
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(WidgetPalette.crimson)
-                            Text("BitChord")
+                            Text("Waveon")
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(.white.opacity(0.60))
                         }
@@ -947,7 +947,7 @@ struct LargeWidgetView: View {
                         Image(systemName: "waveform")
                             .font(.system(size: 12, weight: .bold))
                             .foregroundStyle(WidgetPalette.crimson)
-                        Text("BitChord")
+                        Text("Waveon")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(.white.opacity(0.65))
                         Spacer(minLength: 0)

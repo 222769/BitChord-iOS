@@ -439,7 +439,7 @@ public func replayPosterTitle(periodLabel label: String) -> String {
 /// "HOLDER · Member since MM/YY", uppercased — the cardholder line that makes the card *yours*.
 /// Falls back to the listener label when there is no signed-in account to name.
 public func replayPosterCredit(holder: String, memberSince: String?) -> String {
-    let name = holder.isEmpty ? "BitChord listener" : holder
+    let name = holder.isEmpty ? "Waveon listener" : holder
     var parts = [name]
     if let memberSince { parts.append("Member since \(memberSince)") }
     return parts.joined(separator: " · ").uppercased()
@@ -450,7 +450,7 @@ public func replayPosterContent(
     holder: String,
     memberSince: String?,
     minutesLabel: String = "Minutes listened",
-    footer: String = "Counted on this device with BitChord"
+    footer: String = "Counted on this device with Waveon"
 ) -> ReplayPosterContent {
     ReplayPosterContent(
         title: replayPosterTitle(periodLabel: summary.label),

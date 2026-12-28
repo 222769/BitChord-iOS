@@ -93,7 +93,7 @@ final class AddonClient: @unchecked Sendable {
                 }
                 if !manifest.isPlayable {
                     let declared = manifest.resources.joined(separator: ", ")
-                    return .failure(AddonError.rejected("This addon declares \(declared) — BitChord needs search"))
+                    return .failure(AddonError.rejected("This addon declares \(declared) — Waveon needs search"))
                 }
                 return .success(manifest)
             case .failure(AddonError.notFound):
@@ -370,7 +370,7 @@ final class AddonClient: @unchecked Sendable {
                 quietLock.withLock { quietUntil = Date().addingTimeInterval(delay) }
                 attempt += 1
             case 429:
-                throw AddonError.unavailable("This addon is rate limiting BitChord")
+                throw AddonError.unavailable("This addon is rate limiting Waveon")
             default:
                 let failure = Self.httpError(status: status, response: response as? HTTPURLResponse)
                 if failure == .verificationRequired {
@@ -418,7 +418,7 @@ final class AddonClient: @unchecked Sendable {
     // MARK: Constants and URL helpers
 
     static let bitChordAuthUnsupportedReason =
-        "This addon requires app verification that BitChord for iOS can’t provide."
+        "This addon requires app verification that Waveon for iOS can’t provide."
 
     /// Translates an unexpected non-2xx HTTP status into a specific ``AddonError``.
     static func httpError(status: Int, response: HTTPURLResponse?) -> AddonError {

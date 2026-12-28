@@ -82,7 +82,7 @@ public enum SourceFormats {
             return .unsupported(reason: "That address did not return JSON")
         }
         guard let object = root.objectValue else {
-            return .unsupported(reason: "That JSON is a list, and every format BitChord reads is an object")
+            return .unsupported(reason: "That JSON is a list, and every format Waveon reads is an object")
         }
 
         // 1. A module index: its "category:*" marker belongs to no other format.
@@ -104,7 +104,7 @@ public enum SourceFormats {
             // Search is the one thing required, and only when the addon said what it does.
             if !manifest.resources.isEmpty, !manifest.declares("search") {
                 let declared = manifest.resources.joined(separator: ", ")
-                return .unsupported(reason: "This addon declares \(declared) — BitChord needs search")
+                return .unsupported(reason: "This addon declares \(declared) — Waveon needs search")
             }
             return .addon(manifest: manifest, baseUrl: AddonClient.normalizeBase(url))
         }
@@ -116,7 +116,7 @@ public enum SourceFormats {
             if case .array(let items)? = object[key] { return !items.isEmpty }
             return false
         }) {
-            return .unsupported(reason: "That JSON lists \"\(listKey)\", which is not a format BitChord reads")
+            return .unsupported(reason: "That JSON lists \"\(listKey)\", which is not a format Waveon reads")
         }
 
         let keys = orderedKeys(body).prefix(4).joined(separator: ", ")

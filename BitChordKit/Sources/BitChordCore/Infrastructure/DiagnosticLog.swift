@@ -210,6 +210,6 @@ public final class DiagnosticLog: @unchecked Sendable {
 
     /// The line that opens the log: which build, on which device, in which time zone.
     public static func launchHeader() -> String {
-        "log started: BitChord \(TrackLog.buildDescription()) · \(TrackLog.deviceDescription()) · tz \(TimeZone.current.identifier)"
+        "log started: Waveon \(TrackLog.buildDescription()) · \(TrackLog.deviceDescription()) · tz \(TimeZone.current.identifier)"
     }
 }
