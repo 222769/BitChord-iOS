@@ -718,6 +718,9 @@ final class WidgetSnapshotObserver: PlaybackEventObserver {
             saveArtwork(snapshot.artworkURL)
         }
         snapshot.save(to: defaults)
+        if reloadsWidgets {
+            NowPlayingLiveActivityController.shared.update(with: snapshot)
+        }
         let changedVisibly = lastWritten.map { !$0.sameFace(as: snapshot) } ?? true
         lastWritten = snapshot
         if changedVisibly {
@@ -737,6 +740,7 @@ final class WidgetSnapshotObserver: PlaybackEventObserver {
         NowPlayingSnapshot.clear(from: defaults)
         if reloadsWidgets {
             NowPlayingSnapshot.clearArtwork()
+            NowPlayingLiveActivityController.shared.end()
         }
         lastArtworkURL = nil
         savedArtworkURL = nil
