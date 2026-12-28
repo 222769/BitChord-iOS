@@ -78,9 +78,10 @@ struct SettingsIcon: View {
                     .font(.system(size: glyph, weight: .semibold))
             }
         }
-        // Accent-tinted glyphs (as the current BitChord Settings does) instead of flat white — this
-        // is what lifts the page. Asset-based brand marks (Dolby, etc.) keep their own rendering.
-        .foregroundStyle(symbol.hasPrefix(Self.assetPrefix) ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.accentColor))
+        // Red-tinted glyphs (as the current BitChord Settings does) instead of flat white — this is
+        // what lifts the page. AppTheme.accentRed, not Color.accentColor (the global accent is
+        // deliberately monochrome: white in dark mode). Asset brand marks keep their own rendering.
+        .foregroundStyle(symbol.hasPrefix(Self.assetPrefix) ? AnyShapeStyle(.primary) : AnyShapeStyle(AppTheme.accentRed))
         .frame(width: box, height: box)
         .accessibilityHidden(true)
     }
