@@ -13,9 +13,9 @@ struct HomeAssistantSettingsSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Toggle("Publish now playing", isOn: $store.enabled)
+                    Toggle("Home Assistant integration", isOn: $store.enabled)
                 } footer: {
-                    Text("Sends the current track to Home Assistant as \(HomeAssistantClient.entityID), with the artist, album, artwork and play state as attributes.")
+                    Text("Sends the current track to Home Assistant as \(HomeAssistantClient.entityID), and — with the companion \u{201C}Waveon\u{201D} integration (HACS) — lets Home Assistant control playback and send tracks to your Music Assistant speakers.")
                 }
 
                 Section {
@@ -40,7 +40,8 @@ struct HomeAssistantSettingsSheet: View {
                             Text("Test connection")
                             Spacer()
                             if testing {
-                                ProgressView()
+                                // Static label, not a spinner — this app avoids looping motion.
+                                Text("Testing\u{2026}").foregroundStyle(.secondary)
                             } else if let testResult {
                                 Image(systemName: testResult ? "checkmark.circle.fill" : "xmark.circle.fill")
                                     .foregroundStyle(testResult ? Color.green : Color.red)
@@ -54,7 +55,11 @@ struct HomeAssistantSettingsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button("Done") {
+                        // Pick up the new server/token/on-off for the live control link right away.
+                        AppModel.current?.haControl.reconnect()
+                        dismiss()
+                    }
                 }
             }
         }

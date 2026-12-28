@@ -231,6 +231,9 @@ final class AppModel {
     static let defaultPartyServer = "https://api.bitchord.kushagrasingh.in"
 
     @ObservationIgnored private var started = false
+    /// The live Home Assistant control link (HA → player commands). State flows back via
+    /// ``HomeAssistantObserver``. Idle until Home Assistant is configured + enabled.
+    @ObservationIgnored private(set) lazy var haControl = HomeAssistantControlChannel(player: player)
     @ObservationIgnored private var observers: [PlaybackEventObserver] = []
     @ObservationIgnored private var trackers: [ChangeTracker] = []
     @ObservationIgnored private let artworkWarmer = PlayerArtworkWarmer()
@@ -511,6 +514,8 @@ final class AppModel {
         }
         // The rest reads the Keychain and asks YouTube: not from a unit test.
         guard launch.integratesWithSystem else { return }
+        // Open the Home Assistant control link if it's configured (self-reconnects on foreground).
+        haControl.reconnect()
         Task { [weak self] in
             guard let self else { return }
             await self.accounts.restore()
