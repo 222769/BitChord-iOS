@@ -149,6 +149,61 @@ struct ReplayWalletCard: View {
     }
 }
 
+/// Apple Music–style recap tile for the Library row: the album art up top, a bold stat and a short
+/// caption on a soft art-tinted backdrop — no credit-card embossing, holder name or logo (those stay
+/// on the Replay page's ``ReplayWalletCard``).
+struct ReplayRecapTile: View {
+    let card: ReplayHeroCard
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack(alignment: .bottomLeading) {
+                ReplayMeshBackground(artwork: card.artworkUrl, blurRadius: 36)
+                LinearGradient(stops: [
+                    .init(color: .black.opacity(0), location: 0),
+                    .init(color: .black.opacity(0.34), location: 0.5),
+                    .init(color: .black.opacity(0.74), location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+                VStack(alignment: .leading, spacing: 0) {
+                    ReplayCover(url: card.artworkUrl, fallbackText: card.value, size: 54,
+                                shape: RoundedRectangle(cornerRadius: 12, style: .continuous), elevated: true)
+                    Spacer(minLength: 12)
+                    Text(card.label.uppercased(with: ReplayText.locale))
+                        .font(.system(size: 11, weight: .bold))
+                        .tracking(1.3)
+                        .foregroundStyle(.white.opacity(0.75))
+                    Text(card.value)
+                        .font(.system(size: 25, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .padding(.top, 2)
+                    if let detail = card.detail {
+                        Text(detail)
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.68))
+                            .lineLimit(1)
+                            .padding(.top, 1)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(18)
+            }
+            .aspectRatio(1.5, contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .shadow(color: .black.opacity(0.3), radius: 12, y: 6)
+            .environment(\.colorScheme, .dark)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(card.label), \(card.value)")
+        .accessibilityValue(card.detail ?? "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("replayCard")
+    }
+}
+
 /// The fill on every raised line: bright along the top edge, cooler below.
 enum ReplayInk {
     static let polished = LinearGradient(

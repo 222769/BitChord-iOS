@@ -26,7 +26,8 @@ struct ReplayEntry: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 12) {
                     ForEach(cards, id: \.label) { card in
-                        ReplayWalletCard(card: card, holder: holder, memberSince: memberSince) { onOpen(card.page) }
+                        // Library uses the Apple Music–style recap tile; the Replay page keeps the wallet card.
+                        ReplayRecapTile(card: card) { onOpen(card.page) }
                             .frame(width: 300)
                     }
                 }
