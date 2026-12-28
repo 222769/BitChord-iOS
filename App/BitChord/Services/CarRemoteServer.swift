@@ -59,6 +59,11 @@ final class CarRemoteServer: @unchecked Sendable {
     private let queue = DispatchQueue(label: "net.hxmedia.waveon.carremote")
     private let lock = NSLock()
     private var snapshot = CarNowPlaying()
+    /// The current cover, fetched once and proxied, so the car's screen (usually on the phone's network
+    /// but with no internet of its own) still gets the art, and so the page can read its colours from a
+    /// same-origin image. Keyed by the remote URL; replaced when the track changes.
+    private var artCache: (url: String, data: Data, type: String)?
+    private let artSession = URLSession(configuration: .ephemeral)
     private var listener: NWListener?
     private var desiredPort: UInt16?
     private var _status: Status = .off
@@ -193,6 +198,8 @@ final class CarRemoteServer: @unchecked Sendable {
         case ("GET", "/state"):
             send(connection, status: "200 OK", contentType: "application/json",
                  body: stateJSON())
+        case ("GET", "/art"):
+            serveArt(connection)
         case ("POST", "/play"), ("POST", "/pause"), ("POST", "/toggle"),
              ("POST", "/next"), ("POST", "/previous"):
             command(path)
@@ -223,6 +230,44 @@ final class CarRemoteServer: @unchecked Sendable {
             "hasTrack": snapshot.hasTrack,
         ]
         return (try? JSONSerialization.data(withJSONObject: payload)) ?? Data("{}".utf8)
+    }
+
+    /// Proxy the current cover, so the car browser loads it from the phone (not the internet) and the
+    /// page can sample its colours same-origin. Served once per track, then cached in memory.
+    private func serveArt(_ connection: NWConnection) {
+        let url = currentSnapshot().artworkURL
+        guard !url.isEmpty, let remote = URL(string: url) else {
+            send(connection, status: "404 Not Found", contentType: "text/plain", body: Data("No art".utf8))
+            return
+        }
+        lock.lock(); let cached = artCache; lock.unlock()
+        if let cached, cached.url == url {
+            sendArt(connection, data: cached.data, type: cached.type)
+            return
+        }
+        artSession.dataTask(with: remote) { [weak self] data, response, _ in
+            guard let self else { connection.cancel(); return }
+            guard let data, !data.isEmpty else {
+                self.send(connection, status: "404 Not Found", contentType: "text/plain", body: Data("No art".utf8))
+                return
+            }
+            let type = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Type") ?? "image/jpeg"
+            self.lock.lock(); self.artCache = (url, data, type); self.lock.unlock()
+            self.sendArt(connection, data: data, type: type)
+        }.resume()
+    }
+
+    /// Like ``send`` but lets the browser cache the cover (the page versions the URL per track, so a
+    /// cached copy is never stale).
+    private func sendArt(_ connection: NWConnection, data: Data, type: String) {
+        var header = "HTTP/1.1 200 OK\r\n"
+        header += "Content-Type: \(type)\r\n"
+        header += "Content-Length: \(data.count)\r\n"
+        header += "Cache-Control: max-age=3600\r\n"
+        header += "Connection: close\r\n\r\n"
+        var out = Data(header.utf8)
+        out.append(data)
+        connection.send(content: out, completion: .contentProcessed { _ in connection.cancel() })
     }
 
     private func command(_ path: String) {
@@ -320,52 +365,77 @@ extension CarRemoteServer {
     <html lang="en">
     <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-    <meta name="theme-color" content="#0a0a0b">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#07070a">
     <title>Waveon Remote</title>
     <style>
-      :root { color-scheme: dark; }
+      :root { color-scheme: dark; --accent: #ffffff; }
       * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
       html, body { height: 100%; margin: 0; }
       body {
-        background: #0a0a0b; color: #fff;
+        background: #07070a; color: #fff;
         font: 500 16px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
         display: flex; align-items: center; justify-content: center;
-        padding: 4vmin; user-select: none;
+        padding: 4vmin; user-select: none; overflow: hidden;
+      }
+      /* Ambient colour from the song: a big, soft-blurred copy of the cover behind everything. */
+      .ambient, .scrim { position: fixed; inset: 0; }
+      .ambient {
+        z-index: -2; background-position: center; background-size: cover;
+        filter: blur(70px) saturate(1.7) brightness(0.55); transform: scale(1.3);
+      }
+      .scrim {
+        z-index: -1;
+        background:
+          radial-gradient(120% 90% at 50% 8%, rgba(0,0,0,0), rgba(0,0,0,.35) 70%, rgba(0,0,0,.62)),
+          linear-gradient(180deg, rgba(0,0,0,.22), rgba(0,0,0,.55));
       }
       .card {
-        width: min(100%, 1000px); display: grid; gap: 5vmin;
-        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: center;
+        position: relative; width: min(100%, 1040px);
+        display: grid; gap: 5vmin;
+        grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); align-items: center;
+        padding: 5vmin; border-radius: 30px;
+        background: rgba(18,18,22,.30);
+        border: 1px solid rgba(255,255,255,.14);
+        box-shadow: 0 30px 90px rgba(0,0,0,.5);
+        -webkit-backdrop-filter: blur(42px) saturate(1.4);
+        backdrop-filter: blur(42px) saturate(1.4);
       }
       .art {
-        aspect-ratio: 1; width: 100%; border-radius: 20px; background: #1a1a1d;
-        object-fit: cover; box-shadow: 0 20px 60px rgba(0,0,0,.5);
+        aspect-ratio: 1; width: 100%; border-radius: 20px; background: rgba(255,255,255,.06);
+        object-fit: cover;
+        box-shadow: 0 24px 70px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.08);
       }
       .right { min-width: 0; }
-      .label { font-size: 14px; letter-spacing: .04em; text-transform: uppercase; color: #8a8a90; margin: 0 0 10px; }
-      .title { font-size: clamp(22px, 4.5vmin, 40px); font-weight: 800; margin: 0; }
-      .artist { font-size: clamp(16px, 2.6vmin, 22px); color: #b9b9c0; margin: 6px 0 0; }
+      .label { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.6); margin: 0 0 12px; }
+      .title { font-size: clamp(24px, 4.6vmin, 42px); font-weight: 800; letter-spacing: -.01em; margin: 0; }
+      .artist { font-size: clamp(16px, 2.6vmin, 23px); color: rgba(255,255,255,.72); margin: 8px 0 0; }
       .title, .artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .bar { height: 6px; border-radius: 3px; background: #2a2a2e; margin: 7vmin 0 10px; overflow: hidden; }
-      .fill { height: 100%; width: 0; background: #fff; }
-      .times { display: flex; justify-content: space-between; font-size: 13px; color: #8a8a90; font-variant-numeric: tabular-nums; }
+      .bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,.22); margin: 7vmin 0 10px; overflow: hidden; }
+      .fill { height: 100%; width: 0; border-radius: 4px; background: var(--accent); }
+      .times { display: flex; justify-content: space-between; font-size: 13px; color: rgba(255,255,255,.6); font-variant-numeric: tabular-nums; }
       .controls { display: flex; align-items: center; justify-content: center; gap: 7vmin; margin-top: 6vmin; }
-      button {
-        appearance: none; border: 0; background: transparent; color: #fff;
-        padding: 10px; cursor: pointer; border-radius: 50%;
-      }
-      button:active { background: rgba(255,255,255,.12); }
+      button { appearance: none; border: 0; background: transparent; color: #fff; padding: 12px; cursor: pointer; border-radius: 50%; }
+      button:active { background: rgba(255,255,255,.14); }
       button svg { display: block; width: clamp(34px, 7vmin, 56px); height: clamp(34px, 7vmin, 56px); fill: currentColor; }
-      .play svg { width: clamp(52px, 10vmin, 84px); height: clamp(52px, 10vmin, 84px); }
-      .idle { opacity: .55; font-size: 18px; text-align: center; }
-      @media (max-width: 680px) { .card { grid-template-columns: 1fr; text-align: center; } .art { width: min(62vmin, 320px); margin: 0 auto; } .title,.artist{white-space:normal;} }
+      .play { background: rgba(255,255,255,.14); box-shadow: 0 0 0 1px rgba(255,255,255,.14); }
+      .play:active { background: rgba(255,255,255,.26); }
+      .play svg { width: clamp(44px, 8.5vmin, 72px); height: clamp(44px, 8.5vmin, 72px); }
+      @media (max-width: 680px) {
+        .card { grid-template-columns: 1fr; text-align: center; gap: 3vmin; }
+        .art { width: min(60vmin, 300px); margin: 0 auto; }
+        .title, .artist { white-space: normal; }
+        .controls { gap: 10vmin; }
+      }
     </style>
     </head>
     <body>
+      <div class="ambient" id="ambient"></div>
+      <div class="scrim"></div>
       <div class="card" id="card">
         <img class="art" id="art" alt="" hidden>
         <div class="right">
-          <p class="label">Waveon \u{00B7} Playing on phone</p>
+          <p class="label">Waveon &#183; Playing on phone</p>
           <h1 class="title" id="title">Nothing playing</h1>
           <p class="artist" id="artist"></p>
           <div class="bar"><div class="fill" id="fill"></div></div>
@@ -380,26 +450,60 @@ extension CarRemoteServer {
     <script>
       var PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
       var PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+      var art = document.getElementById('art');
+      var ambient = document.getElementById('ambient');
+      var curArt = '';
+      var artVer = 0;
       function fmt(s){ s = Math.max(0, s|0); var m = (s/60)|0; var r = s%60; return m + ':' + (r<10?'0':'') + r; }
-      function cmd(name){
-        fetch('/' + name, {method:'POST'}).then(refresh).catch(function(){});
+      function cmd(name){ fetch('/' + name, {method:'POST'}).then(refresh).catch(function(){}); }
+      // Pull a vivid colour from the (same-origin, proxied) cover for the accent. Best-effort.
+      function sampleAccent(img){
+        try {
+          var n = 24, c = document.createElement('canvas'); c.width = n; c.height = n;
+          var g = c.getContext('2d'); g.drawImage(img, 0, 0, n, n);
+          var d = g.getImageData(0, 0, n, n).data;
+          var best = null, bestScore = -1, ar = 0, ag = 0, ab = 0, count = 0;
+          for (var i = 0; i < d.length; i += 4){
+            var r = d[i], gg = d[i+1], b = d[i+2], a = d[i+3];
+            if (a < 200) continue;
+            ar += r; ag += gg; ab += b; count++;
+            var mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+            var sat = mx === 0 ? 0 : (mx - mn) / mx;
+            var score = sat * (mx / 255);
+            if (score > bestScore){ bestScore = score; best = [r, gg, b]; }
+          }
+          if (!count) return;
+          var col = (bestScore > 0.15 && best) ? best : [ar / count, ag / count, ab / count];
+          document.documentElement.style.setProperty('--accent', 'rgb(' + (col[0]|0) + ',' + (col[1]|0) + ',' + (col[2]|0) + ')');
+        } catch (e) { /* keep white */ }
       }
+      art.onload = function(){ art.hidden = false; sampleAccent(art); };
+      art.onerror = function(){ art.hidden = true; };
       function apply(st){
-        var art = document.getElementById('art');
         if (!st.hasTrack){
           document.getElementById('title').textContent = 'Nothing playing';
           document.getElementById('artist').textContent = '';
-          art.hidden = true;
+          art.hidden = true; ambient.style.backgroundImage = '';
           document.getElementById('play').innerHTML = PLAY;
           document.getElementById('fill').style.width = '0';
           document.getElementById('cur').textContent = '0:00';
           document.getElementById('dur').textContent = '0:00';
+          document.documentElement.style.setProperty('--accent', '#ffffff');
+          curArt = '';
           return;
         }
         document.getElementById('title').textContent = st.title || '';
         document.getElementById('artist').textContent = st.artist || '';
-        if (st.artwork){ if (art.getAttribute('src') !== st.artwork) art.src = st.artwork; art.hidden = false; }
-        else { art.hidden = true; }
+        if (st.artwork){
+          if (st.artwork !== curArt){
+            curArt = st.artwork; artVer++;
+            var u = '/art?v=' + artVer;
+            art.src = u;
+            ambient.style.backgroundImage = 'url("' + u + '")';
+          }
+        } else {
+          art.hidden = true; ambient.style.backgroundImage = ''; curArt = '';
+        }
         document.getElementById('play').innerHTML = st.isPlaying ? PAUSE : PLAY;
         document.getElementById('cur').textContent = fmt(st.position);
         document.getElementById('dur').textContent = st.duration ? fmt(st.duration) : '--:--';
