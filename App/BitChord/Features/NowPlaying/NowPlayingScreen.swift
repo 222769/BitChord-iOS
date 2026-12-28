@@ -397,7 +397,10 @@ private struct PortraitPlayer: View {
                 PlayerHeroBanner(
                     image: artworkImage,
                     extendsBehindTitle: heroHeight > bannerHeight,
-                    topInset: heroHeight > bannerHeight ? insets.top : 0,
+                    // Always start the cover below the status bar and Dynamic Island, so it skips the
+                    // notch and the art-tinted blurred backdrop fills the strip behind them, instead of
+                    // the cover bleeding up under the island.
+                    topInset: insets.top,
                     canvas: main ? model.canvas.canvas : nil,
                     isPlaying: player.isPlaying,
                     pausedForTransition: moving || model.sheet != nil,
