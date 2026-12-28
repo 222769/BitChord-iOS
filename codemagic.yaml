@@ -26,6 +26,12 @@ workflows:
         script: |
           set -e
           REPO="222769/BitChord-iOS"
+          # Only the live branch publishes to the HX-Repo channel. Other branches (e.g. hxmedia-latest)
+          # build + leave the IPA in Artifacts for manual sideload testing, without touching live.
+          if [ "$CM_BRANCH" != "hxmedia" ]; then
+            echo "Branch '$CM_BRANCH' is not hxmedia -> skipping publish (test build; IPA is in Artifacts)."
+            exit 0
+          fi
           if [ -z "$GH_TOKEN" ]; then
             echo "GH_TOKEN not set -> skipping release publish (IPA is still in Artifacts)."
             exit 0
