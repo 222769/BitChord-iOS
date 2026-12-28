@@ -66,6 +66,15 @@ struct SettingsScreen: View {
     @State private var showCarRemote = false
 
     var body: some View {
+        if category == .about {
+            AboutSettingsView()
+        } else {
+            catalogBody
+        }
+    }
+
+    @ViewBuilder
+    private var catalogBody: some View {
         let search = SettingsSearch(category == nil ? query : "")
         let isHub = category == nil && search.isBlank
         let groups: [SettingsGroupSpec] = if let category {
@@ -75,8 +84,6 @@ struct SettingsScreen: View {
         } else {
             SettingsCatalog.groups(visibility: visibility, search: search)
         }
-        let appInfo = SettingsCatalog.appInfoGroup(visibility: visibility)
-
         ScrollViewReader { proxy in
             List {
                 ForEach(groups) { group in
@@ -84,16 +91,17 @@ struct SettingsScreen: View {
                 }
 
                 if isHub {
-                    SettingsGroup(header: nil, topSpacing: 26) {
-                        ForEach(SettingsCategory.allCases) { item in
-                            SettingsRow(symbol: item.symbol, title: item.title) {
-                                router.open(.settingsCategory(item))
+                    // The category rows, grouped into cards the way the hub shows them.
+                    ForEach(Array(SettingsCategory.hubClusters.enumerated()), id: \.offset) { entry in
+                        SettingsGroup(header: nil, topSpacing: 26) {
+                            ForEach(entry.element) { item in
+                                SettingsRow(symbol: item.symbol, title: item.title) {
+                                    router.open(.settingsCategory(item))
+                                }
+                                .accessibilityIdentifier("settings.category.\(item.rawValue)")
                             }
-                            .accessibilityIdentifier("settings.category.\(item.rawValue)")
                         }
                     }
-
-                    groupSection(appInfo, topSpacing: 26)
                 }
 
                 // Read after every group has had its turn at the query, which is what makes this
@@ -109,16 +117,6 @@ struct SettingsScreen: View {
                     }
                 }
 
-                // The version line is the page's colophon, not a setting: it goes when searching or
-                // inside a sub-page.
-                if isHub {
-                    Section {
-                        SettingsColophon()
-                            .padding(.top, 8)
-                            .padding(.bottom, 16)
-                            .listRowBackground(Color.clear)
-                    }
-                }
             }
             .settingsGroupList()
             .collectionsListBottomInset()
@@ -1044,6 +1042,28 @@ enum SettingsDebugLaunch {
     }
 }
 #endif
+
+// MARK: - About
+
+/// The About page reached from the Settings hub's last card: the app version and the colophon.
+private struct AboutSettingsView: View {
+    var body: some View {
+        List {
+            SettingsGroup(header: nil, topSpacing: 26) {
+                SettingsRow(symbol: "info.circle", title: "Version", value: SettingsBackup.appVersion)
+            }
+            Section {
+                SettingsColophon()
+                    .padding(.top, 8)
+                    .padding(.bottom, 16)
+                    .listRowBackground(Color.clear)
+            }
+        }
+        .settingsGroupList()
+        .navigationTitle("About")
+        .navigationBarTitleDisplayMode(.large)
+    }
+}
 
 // MARK: - Colophon
 
