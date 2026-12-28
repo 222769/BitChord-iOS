@@ -23,9 +23,9 @@ public struct ParsedPartyInvite: Hashable, Sendable {
 /// `consume(Intent)` entry point is `PartyInviteInbox/consume(url:)` here — iOS delivers
 /// deep links as `URL`, not intents.)
 public enum JamInviteLink {
-    public static let origin = "https://waveon.hxmedia.com"
+    public static let origin = "https://waveon.hxali.com"
 
-    private static let host = "waveon.hxmedia.com"
+    private static let host = "waveon.hxali.com"
     /// Older links pointed at the upstream project's domain; still parsed so they keep working.
     private static let legacyWebHost = "bitchord.kushagrasingh.in"
     /// The scheme Waveon emits for invite links and QR codes. `bitchord` is still accepted on the way

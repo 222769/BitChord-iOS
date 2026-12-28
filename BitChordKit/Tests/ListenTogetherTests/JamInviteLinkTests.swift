@@ -26,7 +26,7 @@ final class JamInviteLinkTests: XCTestCase {
 
     func testBuildsCanonicalShareURL() {
         XCTAssertEqual(
-            "https://waveon.hxmedia.com/invite/ABC123",
+            "https://waveon.hxali.com/invite/ABC123",
             JamInviteLink.url(code: "abc123"))
     }
 
@@ -38,10 +38,10 @@ final class JamInviteLinkTests: XCTestCase {
             "https://my-party.onrender.com/invite/ABC123",
             JamInviteLink.url(code: "abc123", customServer: "https://my-party.onrender.com/"))
         XCTAssertEqual(
-            "https://waveon.hxmedia.com/invite/ABC123",
+            "https://waveon.hxali.com/invite/ABC123",
             JamInviteLink.url(code: "abc123", customServer: ""))
         XCTAssertEqual(
-            "https://waveon.hxmedia.com/invite/ABC123",
+            "https://waveon.hxali.com/invite/ABC123",
             JamInviteLink.url(code: "abc123", customServer: nil))
     }
 
