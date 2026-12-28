@@ -8,7 +8,11 @@ import Sentry
 public enum CrashReporter {
     /// `https://<public key>@<our relay>/<project>`. The relay is on our own domain because DNS ad
     /// blockers refuse Sentry's. The key only allows sending. Nil hides the feature.
-    public static let inbox: String? = "https://c2e4dbbf2ff9ed78aaa7ccd1f8c4ac17@reports.zolsia.com/4512605342531584"
+    ///
+    /// Disabled for Waveon: the upstream relay (reports.zolsia.com) belonged to the original project,
+    /// not HX Media, so no crashes are sent anywhere and the setting is hidden. Put an HX Media Sentry
+    /// DSN here to turn the feature back on.
+    public static let inbox: String? = nil
 
     public static func start(_ inbox: String) {
         SentrySDK.start { configure($0, inbox: inbox) }

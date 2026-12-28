@@ -157,10 +157,12 @@ final class ListenTogetherModel {
 
     /// The invite URL for `code`, pointing at whichever server holds the party.
     func inviteLink(for code: String) -> String {
+        // Emit the waveon:// scheme (which deep-links into the app) rather than the web URL, which
+        // pointed at the upstream project's website and never opened Waveon.
         guard let host = activeServer, host != service.defaultServer else {
-            return JamInviteLink.url(code: code)
+            return JamInviteLink.schemeUrl(code: code)
         }
-        return JamInviteLink.url(code: code, customServer: host)
+        return JamInviteLink.schemeUrl(code: code, customServer: host)
     }
 
     /// What the system share sheet sends: the link and the spoken-aloud code together.

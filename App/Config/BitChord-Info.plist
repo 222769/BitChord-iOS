@@ -19,6 +19,7 @@
 			<string>com.music.bitchord</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>waveon</string>
 				<string>bitchord</string>
 			</array>
 		</dict>

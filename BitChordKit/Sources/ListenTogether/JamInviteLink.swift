@@ -26,7 +26,10 @@ public enum JamInviteLink {
     public static let origin = "https://bitchord.kushagrasingh.in"
 
     private static let host = "bitchord.kushagrasingh.in"
-    private static let customScheme = "bitchord"
+    /// The scheme Waveon emits for invite links and QR codes. `bitchord` is still accepted on the way
+    /// in so links shared by older builds keep working.
+    private static let customScheme = "waveon"
+    private static let legacyScheme = "bitchord"
     private static let customHost = "party"
 
     /// Returns the normalized party code only for the public invite URL shape.
@@ -41,8 +44,8 @@ public enum JamInviteLink {
         else { return nil }
         let server = queryParam(url, "server").flatMap(sanitizeServerUrl)
 
-        // 1. Custom scheme: bitchord://party/<CODE> or bitchord://party?code=<CODE>
-        if scheme == customScheme && host == customHost {
+        // 1. Custom scheme: waveon://party/<CODE> (or legacy bitchord://…), or …party?code=<CODE>
+        if (scheme == customScheme || scheme == legacyScheme) && host == customHost {
             let pathPart = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
                 .nilIfEmpty
             let candidate = pathPart ?? queryParam(url, "code") ?? ""
@@ -84,9 +87,9 @@ public enum JamInviteLink {
             // so the server parameter survives as one query value.
             let unreserved = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
             let encoded = base.addingPercentEncoding(withAllowedCharacters: unreserved) ?? base
-            return "bitchord://party/\(normalized)?server=\(encoded)"
+            return "\(customScheme)://party/\(normalized)?server=\(encoded)"
         }
-        return "bitchord://party/\(normalized)"
+        return "\(customScheme)://party/\(normalized)"
     }
 
     // MARK: - Internals

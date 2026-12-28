@@ -47,10 +47,10 @@ final class JamInviteLinkTests: XCTestCase {
 
     func testBuildsCustomSchemeURL() {
         XCTAssertEqual(
-            "bitchord://party/ABC123?server=https%3A%2F%2Fmy-party.onrender.com",
+            "waveon://party/ABC123?server=https%3A%2F%2Fmy-party.onrender.com",
             JamInviteLink.schemeUrl(code: "abc123", customServer: "https://my-party.onrender.com"))
         XCTAssertEqual(
-            "bitchord://party/ABC123",
+            "waveon://party/ABC123",
             JamInviteLink.schemeUrl(code: "abc123", customServer: nil))
     }
 
