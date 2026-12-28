@@ -88,10 +88,12 @@ extension View {
 private struct AppTopBarItems: ViewModifier {
     let placement: TopBarPlacement
     @Environment(AppRouter.self) private var router
+    @State private var customizingHome = false
 
     func body(content: Content) -> some View {
         let update = placement.showsUpdate ? AppUpdateNotice.shared.available : nil
         content
+            .sheet(isPresented: $customizingHome) { HomeLayoutSheet() }
             .background {
                 TopBarNavigationRedraw(
                     playerPresented: router.nowPlaying.isPresented,
@@ -130,6 +132,15 @@ private struct AppTopBarItems: ViewModifier {
                     }
                 }
                 if placement.showsSettings {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            customizingHome = true
+                        } label: {
+                            Image(systemName: "slider.horizontal.3")
+                        }
+                        .accessibilityLabel(L10n.customizeHome)
+                        .accessibilityIdentifier("topBar.customizeHome")
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
                             router.openSettings()

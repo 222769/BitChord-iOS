@@ -1,5 +1,6 @@
 import ActivityKit
 import Foundation
+import UIKit
 import os
 
 /// Starts, updates and ends the now-playing Live Activity (the Dynamic Island pill and the Lock
@@ -46,9 +47,11 @@ final class NowPlayingLiveActivityController {
             Task { await existing.update(content) }
             return
         }
+        // iOS only allows *starting* a Live Activity from the foreground; attempting it in the
+        // background throws (and has been a source of instability). Start it on the next foreground
+        // playback change instead.
+        guard UIApplication.shared.applicationState == .active else { return }
         do {
-            // Requesting can fail while the app is in the background; it will start on the next
-            // foreground update instead.
             activity = try Activity.request(attributes: NowPlayingActivityAttributes(), content: content, pushType: nil)
         } catch {
             log.error("Could not start now-playing Live Activity: \(error.localizedDescription, privacy: .public)")

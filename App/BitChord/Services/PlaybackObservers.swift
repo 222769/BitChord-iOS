@@ -799,7 +799,9 @@ final class WidgetSnapshotObserver: PlaybackEventObserver {
             // after the newer one, and must not overwrite the single shared file under it.
             guard let self, self.shouldPublish(), self.lastArtworkURL == raw, var snapshot = self.lastWritten else { return }
             let file = container.appending(path: NowPlayingSnapshot.artworkFileName)
-            guard (try? data.write(to: file, options: .atomic)) != nil else { return }
+            // Readable while the device is locked (after first unlock) so the lock-screen widgets and
+            // the now-playing Live Activity can draw the cover instead of a placeholder.
+            guard (try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil else { return }
             self.savedArtworkURL = raw
             snapshot.artworkFileName = NowPlayingSnapshot.artworkFileName
             snapshot.save(to: self.defaults)
