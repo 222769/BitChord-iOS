@@ -14,6 +14,8 @@ struct BitChordWidgetBundle: WidgetBundle {
         NowPlayingLargeWidget()
         // --- Lock Screen (Glass Ring / Vinyl / Controls / Meter / Clean) ---
         NowPlayingLockScreenWidget()
+        // --- Dynamic Island / Lock Screen Live Activity (tap opens the player) ---
+        NowPlayingLiveActivity()
         if #available(iOS 18.0, *) {
             PlaybackControl()
             NextTrackControl()

@@ -213,11 +213,16 @@ struct PlayerHeroBanner: View {
     var body: some View {
         // Overlays of a flexible clear base, so the filled picture can't size the banner.
         Color.clear
-            .overlay {
+            .overlay(alignment: .top) {
                 if let image {
+                    // Fit the cover to the full width and pin it to the top rather than filling
+                    // (which centre-crops the sides of a wide/video thumbnail — clipping the cover's
+                    // edges). The art-tinted backdrop shows through below, so the cover reads whole
+                    // and edge-to-edge, the way the current BitChord player does.
                     Image(uiImage: image)
                         .resizable()
-                        .scaledToFill()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                         .transition(.opacity)
                 }
             }
