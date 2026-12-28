@@ -296,6 +296,7 @@ struct SongDownloadRow: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var exportItem: ExportFile?
 
     var body: some View {
         let store = CollectionsStore.shared(for: model)
@@ -360,6 +361,11 @@ struct SongDownloadRow: View {
                 .padding(.horizontal, 22)
                 .padding(.vertical, 14)
                 .contentShape(Rectangle())
+                SheetActionRow(symbol: "square.and.arrow.up", label: "Save file", accent: accent,
+                               identifier: "songActions.export") {
+                    prepareExport(service: service)
+                }
+                .sheet(item: $exportItem) { FileShareSheet(url: $0.url) }
             } else if !isOffline {
                 SheetActionRow(symbol: AppSymbol.download, label: L10n.download, accent: accent, identifier: "songActions.download") {
                     // Stays open: the row it turns into is the progress.
@@ -367,6 +373,14 @@ struct SongDownloadRow: View {
                 }
             }
         }
+    }
+
+    /// Prepares the downloaded file (named "Artist - Title.ext") and opens the iOS share sheet so it
+    /// can be saved to Files, AirDropped, or opened in another app.
+    private func prepareExport(service: CollectionsService) {
+        guard let source = service.savedFileURL(song.videoId) else { return }
+        Haptics.shared.play(.select)
+        exportItem = ExportFilePrep.prepare(source: source, title: song.title, artist: song.artist)
     }
 
     /// Closes the sheet (and the player, if open) and opens the in-app Downloads folder page.

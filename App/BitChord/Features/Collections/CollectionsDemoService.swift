@@ -133,6 +133,7 @@ final class CollectionsDemoService: CollectionsService {
 
     func downloadState(_ videoId: String) -> DownloadState? { live.downloadState(videoId) }
     func isDownloaded(_ videoId: String) -> Bool { live.isDownloaded(videoId) }
+    func savedFileURL(_ videoId: String) -> URL? { live.savedFileURL(videoId) }
     func cancelDownload(_ videoId: String) { live.cancelDownload(videoId) }
     func deleteDownload(_ videoId: String) { live.deleteDownload(videoId) }
     func dismissDownloadFailure(_ videoId: String) { live.dismissDownloadFailure(videoId) }

@@ -70,6 +70,8 @@ protocol CollectionsService: AnyObject {
     // Downloads (the song menu's Download row, the release menu's "Download all").
     func downloadState(_ videoId: String) -> DownloadState?
     func isDownloaded(_ videoId: String) -> Bool
+    /// The on-disk file of a downloaded track, for exporting/sharing it out of the app.
+    func savedFileURL(_ videoId: String) -> URL?
     func cancelDownload(_ videoId: String)
     func deleteDownload(_ videoId: String)
     func dismissDownloadFailure(_ videoId: String)
@@ -172,6 +174,7 @@ final class LiveCollectionsService: CollectionsService {
 
     func downloadState(_ videoId: String) -> DownloadState? { downloads().active[videoId] }
     func isDownloaded(_ videoId: String) -> Bool { downloadLibrary().isDownloaded(videoId) }
+    func savedFileURL(_ videoId: String) -> URL? { downloadLibrary().savedFileURL(for: videoId) }
     func cancelDownload(_ videoId: String) { downloads().cancel(videoId) }
     func deleteDownload(_ videoId: String) { _ = downloadLibrary().delete(videoId) }
     func dismissDownloadFailure(_ videoId: String) { downloads().dismissFailure(videoId) }

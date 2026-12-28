@@ -252,6 +252,7 @@ final class FakeCollectionsService: CollectionsService {
 
     func downloadState(_ videoId: String) -> DownloadState? { downloads[videoId] }
     func isDownloaded(_ videoId: String) -> Bool { downloaded.contains(videoId) }
+    func savedFileURL(_ videoId: String) -> URL? { nil }
     func cancelDownload(_ videoId: String) { downloads[videoId] = nil }
     func deleteDownload(_ videoId: String) { downloaded.remove(videoId) }
     func dismissDownloadFailure(_ videoId: String) { downloads[videoId] = nil }
