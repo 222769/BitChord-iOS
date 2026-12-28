@@ -148,8 +148,10 @@ struct LandscapePlayer: View {
             }
         }
         // A skip or an auto-advance under the video retires it; the new track keeps its own audio.
-        .onChange(of: player.currentSong?.videoId) { _, _ in
-            if app.watchVideo.isActive { app.watchVideo.trackChanged() }
+        // `initial: true` also reconciles when this screen appears, so a video left over from a track
+        // that changed while the player was minimized never lingers over the song now playing.
+        .onChange(of: player.currentSong?.videoId, initial: true) { _, _ in
+            app.watchVideo.reconcile(currentVideoId: player.currentSong?.videoId)
         }
     }
 
@@ -231,7 +233,8 @@ struct LandscapePlayer: View {
                 let sleeveCanvas = model.panes.lyricsOpen
                     ? (model.canvas.canvas?.squareCoverArtwork ?? model.canvas.canvas)
                     : model.canvas.canvas
-                let videoActive = app.watchVideo.isActive
+                // Active only for the track playing now — never a stream still held from a previous one.
+                let videoActive = app.watchVideo.isActive && app.watchVideo.streamVideoId == player.currentSong?.videoId
                 ZStack {
                     // Hidden while inline video is up, so the picture isn't doubled over the cover.
                     if !videoActive {
@@ -250,7 +253,7 @@ struct LandscapePlayer: View {
                     }
                     // The inline "Watch video" picture, over the cover and driven by the transport.
                     // A 16:9 panel centred on the sleeve, so a wide video reads as replacing the cover.
-                    if let stream = app.watchVideo.stream {
+                    if videoActive, let stream = app.watchVideo.stream {
                         InlineVideoSurface(
                             stream: stream,
                             isPlaying: player.isPlaying,

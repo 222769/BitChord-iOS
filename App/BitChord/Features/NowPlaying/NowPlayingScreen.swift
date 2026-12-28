@@ -411,8 +411,9 @@ private struct PortraitPlayer: View {
                                         fadeFraction: NowPlayingLayout.heroFadeFraction * bannerHeight / heroHeight)
                 )
                 .animation(resize, value: portrait)
-                // Hidden while inline video is up, so the picture isn't doubled over the cover.
-                .opacity(main && !app.watchVideo.isActive ? 1 : 0)
+                // Hidden while the current track's inline video is up, so the picture isn't doubled over
+                // the cover; shown for a stream left from a previous track (reconcile drops that one).
+                .opacity(main && !(app.watchVideo.isActive && app.watchVideo.streamVideoId == player.currentSong?.videoId) ? 1 : 0)
                 .animation(NowPlayingMotion.collapse, value: main)
                 // Under the handle and the scrim until the player has faded out, then over it: raised
                 // as soon as the sheet moved, the handle, the caption and the scrim vanished at once
@@ -502,8 +503,10 @@ private struct PortraitPlayer: View {
             }
         }
         // A skip or an auto-advance under the video retires it; the new track keeps its own audio.
-        .onChange(of: player.currentSong?.videoId) { _, _ in
-            if app.watchVideo.isActive { app.watchVideo.trackChanged() }
+        // `initial: true` also reconciles when this screen appears, so a video left over from a track
+        // that changed while the player was minimized never lingers over the song now playing.
+        .onChange(of: player.currentSong?.videoId, initial: true) { _, _ in
+            app.watchVideo.reconcile(currentVideoId: player.currentSong?.videoId)
         }
         .onChange(of: heroMode, initial: true) { _, now in
             router.nowPlaying.reportBanner(now)
@@ -716,7 +719,8 @@ private struct PortraitPlayer: View {
                     scale: PlayerArtworkPose.portraitScale(isPlaying: player.playWhenReady),
                     offset: CGSize(width: PlayerSkipSwipe.artworkOffset(translation: model.swipeTranslation), height: -model.queuePull * 36)
                 ) : .rest
-                let videoActive = app.watchVideo.isActive
+                // Active only for the track playing now — never a stream still held from a previous one.
+                let videoActive = app.watchVideo.isActive && app.watchVideo.streamVideoId == player.currentSong?.videoId
                 ZStack {
                     if !(main && hero), !videoActive {
                         let sleeveCanvas = main
@@ -749,7 +753,9 @@ private struct PortraitPlayer: View {
     /// cover. It plays muted and follows the transport (see ``InlineVideoSurface``).
     @ViewBuilder
     private func inlineVideoOverlay(hero: Bool, heroHeight: CGFloat) -> some View {
-        if let stream = app.watchVideo.stream {
+        // Only ever the current track's video — never a stream still held from the previous one (guards
+        // the frame before `reconcile` runs on appear, so no stale picture flashes over the new song).
+        if let stream = app.watchVideo.stream, app.watchVideo.streamVideoId == player.currentSong?.videoId {
             let haveSleeve = sleeveFrame.width > 0 && sleeveFrame.height > 0
             let width = hero || !haveSleeve ? size.width : sleeveFrame.width
             let height = width * 9 / 16

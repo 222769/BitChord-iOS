@@ -23,6 +23,9 @@ import SwiftUI
 final class WatchVideoModel {
     /// The video showing inline, or nil when off.
     private(set) var stream: ResolvedVideoStream?
+    /// The `videoId` the current ``stream`` was resolved for, so a stream left over from a previous
+    /// track can be told apart from one for the track playing now. Cleared with the stream.
+    private(set) var streamVideoId: String?
     /// Resolving a stream. The glyph dims while this is true (no spinner, per the motion rule).
     private(set) var resolving = false
     /// A track with no video was asked for; drives the glyph's alert.
@@ -46,17 +49,22 @@ final class WatchVideoModel {
         Task {
             let resolved = await resolver.resolveVideo(videoId)
             resolving = false
+            // The track can change while the stream resolves (a skip, or an auto-advance). Don't put
+            // up a picture for a song that is no longer playing — it would linger over the new track.
+            guard player.currentSong?.videoId == videoId else { return }
             guard let resolved else {
                 unavailable = true
                 return
             }
             stream = resolved
+            streamVideoId = videoId
         }
     }
 
     /// Turn inline video off, leaving the audio engine playing exactly as it was.
     func close(player: PlayerController) {
         stream = nil
+        streamVideoId = nil
         fullscreen = false
     }
 
@@ -64,7 +72,17 @@ final class WatchVideoModel {
     /// own audio, and its video is found on demand if the glyph is tapped again.
     func trackChanged() {
         stream = nil
+        streamVideoId = nil
         fullscreen = false
+    }
+
+    /// Drop a stream that belongs to a different track than the one playing now. Safe to call on every
+    /// track change *and* whenever a player screen appears, from any layout — so a video started on one
+    /// track can never linger over the next, even if the track changed while the full player was away
+    /// (a skip from the mini player, the Lock Screen, CarPlay, or an auto-advance).
+    func reconcile(currentVideoId: String?) {
+        guard stream != nil, streamVideoId != currentVideoId else { return }
+        trackChanged()
     }
 
     // MARK: Fullscreen
