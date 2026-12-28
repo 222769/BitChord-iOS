@@ -122,6 +122,10 @@ struct SpotifyLibraryScreen: View {
                     Text(L10n.spotifySignIn)
                 }
                 .buttonStyle(.borderedProminent)
+                // Explicit Spotify green: the app tint resolves to white in dark mode, which would
+                // fill a prominent button white with white (invisible) text.
+                .tint(Color(red: 0.12, green: 0.84, blue: 0.38))
+                .foregroundStyle(.white)
                 .accessibilityIdentifier("spotify.signIn")
 
                 Button {
