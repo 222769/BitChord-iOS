@@ -352,9 +352,7 @@ struct HomeScreen: View {
         if categoryFeed == nil && !settings.hideHomeMoods {
             FindYourMoodShelf(
                 moods: homeMoods,
-                onMoodTap: { mood, title in
-                    openTopPick(TopPicksModel.moodStation(for: mood), title: title)
-                },
+                onMoodTap: { mood, _ in openMood(mood) },
                 onShowAll: { model.router.open(.moodGrid) }
             )
         }
@@ -457,6 +455,22 @@ struct HomeScreen: View {
     private func openTopPickMenu(_ pick: TopPick) {
         guard let item = pick.releaseCard else { return }
         BrowseNavigator(app: model).openCardMenu(item)
+    }
+
+    /// A "Find Your Mood" tile opens the mood's page using the server's live category params (the
+    /// hardcoded ones rot, which caused "Could not load these tracks"). Falls back to the full grid.
+    private func openMood(_ mood: TopPickMood) {
+        let catalog = model.repository
+        TopPicksModel.stationTask?.cancel()
+        TopPicksModel.stationTask = Task {
+            let live = await TopPicksModel.liveMoodGenre(for: mood, catalog: catalog)
+            guard !Task.isCancelled else { return }
+            if let live {
+                model.router.open(.moodGenre(live))
+            } else {
+                model.router.open(.moodGrid)
+            }
+        }
     }
 }
 
@@ -581,7 +595,7 @@ private struct HomeHeader: View {
     var body: some View {
         let shown = !state.scrolled
         HStack(alignment: .center, spacing: 14) {
-            WaveMark(height: 31, tint: .primary)
+            WaveMark(height: 22, tint: .primary)
             if let badge {
                 ReplayYearButton(badge: badge, height: 22, visible: shown, onOpen: onReplay)
             }

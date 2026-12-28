@@ -732,14 +732,16 @@ struct SongDownloadRowState {
             )
         case nil:
             if service.isDownloaded(song.videoId) {
+                // A passive "Saved to Downloads" status — deletion is now its own row below, so a
+                // stray tap here can't wipe the download.
                 return SongDownloadRowState(
                     symbol: AppSymbol.downloaded,
                     label: L10n.savedToDownloads,
-                    value: L10n.delete,
+                    value: nil,
                     tint: accent,
                     accent: accent,
                     isSaved: true,
-                    action: { service.deleteDownload(song.videoId) }
+                    action: {}
                 )
             } else if !isOffline {
                 return SongDownloadRowState(
@@ -814,6 +816,17 @@ struct SongDownloadRow: View {
                         FrostedMenuRow(symbol: "waveform",
                                        label: convertingMP3 ? "Converting to MP3\u{2026}" : "Export as MP3",
                                        identifier: "songActions.exportMP3", action: convertToMP3)
+                    }
+                }
+                if row.isSaved {
+                    // Delete is its own explicit, destructive row (red), separate from the status.
+                    let deleteDownload = { store.service.deleteDownload(song.videoId) }
+                    if sheetStyle {
+                        SheetActionRow(symbol: "trash", label: L10n.delete, tint: .red,
+                                       identifier: "songActions.deleteDownload", action: deleteDownload)
+                    } else {
+                        FrostedMenuRow(symbol: "trash", label: L10n.delete, tint: .red,
+                                       identifier: "songActions.deleteDownload", action: deleteDownload)
                     }
                 }
             }

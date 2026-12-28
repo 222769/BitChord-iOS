@@ -158,6 +158,23 @@ final class TopPicksModel {
         TopPick(kind: .mood, mood: mood, hints: regionHints())
     }
 
+    /// Resolves a Home "Find Your Mood" tile to the live server mood/genre category, so a tap opens
+    /// the real page with the server's current `params`. The hardcoded category params rot over time
+    /// (YouTube rotates them), which is why the old station builder came back empty. Returns nil when
+    /// nothing matches, so the caller can fall back to the full Moods & Genres grid.
+    static func liveMoodGenre(for mood: TopPickMood, catalog: BrowseCatalog) async -> MoodGenre? {
+        guard let sections = try? await catalog.moodAndGenres() else { return nil }
+        let items = sections.flatMap(\.items)
+        // Prefer an exact category-params match (stable while YouTube hasn't rotated the token).
+        if let exact = items.first(where: { $0.params == mood.params }) { return exact }
+        // Otherwise match on the category's display name.
+        let keys = mood.liveTitleKeywords
+        return items.first { item in
+            let lower = item.title.lowercased()
+            return keys.contains { !$0.isEmpty && lower.contains($0) }
+        }
+    }
+
     // MARK: - Card assembly
 
     private struct LocalTaste {

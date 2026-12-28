@@ -394,6 +394,7 @@ private struct PortraitPlayer: View {
                 PlayerHeroBanner(
                     image: artworkImage,
                     extendsBehindTitle: heroHeight > bannerHeight,
+                    topInset: heroHeight > bannerHeight ? insets.top : 0,
                     canvas: main ? model.canvas.canvas : nil,
                     isPlaying: player.isPlaying,
                     pausedForTransition: moving || model.sheet != nil,

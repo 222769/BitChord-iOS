@@ -75,10 +75,12 @@ struct SettingsIcon: View {
                 .scaleEffect(box / 24)
             } else {
                 Image(systemName: symbol)
-                    .font(.system(size: glyph, weight: .regular))
+                    .font(.system(size: glyph, weight: .semibold))
             }
         }
-        .foregroundStyle(.primary)
+        // Accent-tinted glyphs (as the current BitChord Settings does) instead of flat white — this
+        // is what lifts the page. Asset-based brand marks (Dolby, etc.) keep their own rendering.
+        .foregroundStyle(symbol.hasPrefix(Self.assetPrefix) ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.accentColor))
         .frame(width: box, height: box)
         .accessibilityHidden(true)
     }

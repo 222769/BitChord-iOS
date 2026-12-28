@@ -134,6 +134,23 @@ public enum TopPickMood: String, Codable, Hashable, Sendable, CaseIterable, Iden
         default: return []
         }
     }
+
+    /// Keywords for matching a Home "Find Your Mood" tile to the live server mood/genre category
+    /// (whose title varies: "Energize", "Chill", "Feel good", "Romance", "Sad", …). Used so taps
+    /// resolve to the server's current `params` rather than the hardcoded ones, which YouTube rotates.
+    public var liveTitleKeywords: [String] {
+        switch self {
+        case .energy: return ["energ", "boost", "pump", "hype"]
+        case .relax: return ["relax", "chill", "unwind", "calm", "mellow"]
+        case .feelingBlue: return ["sad", "blue", "melanchol", "down"]
+        case .feelGood: return ["feel good", "feel-good", "feelgood", "happy", "good vibe", "upbeat"]
+        case .focus: return ["focus", "concentrat", "study", "deep work"]
+        case .heartbreak: return ["heartbreak", "breakup", "break-up", "broken", "heartache", "sad"]
+        case .love: return ["romance", "love", "romantic"]
+        default:
+            return [rawValue.replacingOccurrences(of: "_", with: " ").lowercased()]
+        }
+    }
 }
 
 /// One card of Home's "Top Picks for You" row.

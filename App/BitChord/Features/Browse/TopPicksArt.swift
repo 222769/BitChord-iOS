@@ -4,12 +4,12 @@ import BitChordCore
 import Canvas
 import SwiftUI
 
-/// The BitChord 3-arc wave mark rendered at crisp vector quality (`ic_logo`, `730:484` aspect).
+/// The Waveon waveform mark rendered at crisp vector quality (`bch-logo`, five-bar equaliser).
 struct WaveMark: View {
     var height: CGFloat = 15
     var tint: Color = .white
 
-    static let aspectRatio: CGFloat = 730.0 / 484.0
+    static let aspectRatio: CGFloat = 544.0 / 500.0
 
     var body: some View {
         Image(decorative: "bch-logo")

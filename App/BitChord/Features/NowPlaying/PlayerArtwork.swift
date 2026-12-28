@@ -203,6 +203,10 @@ struct PlayerSleeve: View {
 struct PlayerHeroBanner: View {
     let image: UIImage?
     var extendsBehindTitle = false
+    /// Inset from the top of the banner so the cover starts below the status bar and the Dynamic
+    /// Island, leaving the art-tinted backdrop to fill behind them (as the current BitChord player
+    /// does) rather than the cover bleeding up under the island.
+    var topInset: CGFloat = 0
     var canvas: CanvasArtwork?
     var isPlaying = false
     var pausedForTransition = false
@@ -223,6 +227,7 @@ struct PlayerHeroBanner: View {
                         .resizable()
                         .aspectRatio(contentMode: .fit)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                        .padding(.top, topInset)
                         .transition(.opacity)
                 }
             }
