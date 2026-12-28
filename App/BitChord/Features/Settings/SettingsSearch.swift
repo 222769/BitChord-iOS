@@ -111,7 +111,7 @@ enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
         case .nowPlaying: "Now Playing"
         case .downloadsStorage: "Downloads & Storage"
         case .replayBackup: "Replay & Backup"
-        case .advanced: L10n.advancedOptions
+        case .advanced: "Advanced & Experimental"
         case .about: "About"
         }
     }
@@ -366,8 +366,9 @@ enum SettingsCatalog {
             row(.importData, L10n.importData, "backup", "restore"),
         ]
 
-        // Advanced — language, debug switches and diagnostics.
+        // Advanced & Experimental — integrations in beta, language, debug switches and diagnostics.
         let advanced = [
+            row(.homeAssistant, "Home Assistant", "smart home", "now playing", "hass", "homeassistant", "experimental", "beta"),
             row(.appLanguage, L10n.appLanguage, "locale", "translate", "language"),
             row(.smartVersionAlignment, L10n.smartVersionAlignment, "alignment", "sync", "waveform", "video", "audio", "skit", "intro"),
             row(.showBestPart, L10n.showBestPart, "best part", "chorus", "skip", "replayed", "highlight"),
@@ -384,7 +385,6 @@ enum SettingsCatalog {
                 row(.listenTogether, L10n.listenTogether, "jam", "party", "sync", "friends"),
             ]),
             SettingsGroupSpec(id: "integrations", header: "Integrations", rows: [
-                row(.homeAssistant, "Home Assistant", "smart home", "now playing", "hass", "homeassistant"),
                 row(.carRemote, "Car web remote", "browser", "web", "car", "remote", "control", "wi-fi"),
             ]),
             SettingsGroupSpec(id: "sources", header: "Sources", rows: sources),
@@ -396,7 +396,7 @@ enum SettingsCatalog {
             SettingsGroupSpec(id: "nowPlaying", header: "Now Playing", rows: nowPlaying),
             SettingsGroupSpec(id: "downloadsStorage", header: "Downloads & Storage", rows: downloadsStorage),
             SettingsGroupSpec(id: "replayBackup", header: "Replay & Backup", rows: replayBackup),
-            SettingsGroupSpec(id: "advanced", header: L10n.advancedOptions, rows: advanced),
+            SettingsGroupSpec(id: "advanced", header: "Advanced & Experimental", rows: advanced),
         ]
     }
 }
