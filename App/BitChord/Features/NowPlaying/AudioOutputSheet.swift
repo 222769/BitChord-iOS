@@ -212,7 +212,7 @@ private struct HomeAssistantOutputSection: View {
                 if !loaded {
                     HAHintRow(text: "Finding speakers\u{2026}")
                 } else if players.isEmpty {
-                    HAHintRow(text: "No speakers found")
+                    HAHintRow(text: "No Music Assistant speakers found")
                 } else {
                     ForEach(players) { player in
                         HASpeakerRow(name: player.name,

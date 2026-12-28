@@ -64,23 +64,31 @@ struct HomeAssistantClient: Sendable {
         ])
     }
 
-    /// Every `media_player.*` entity Home Assistant currently exposes (Music Assistant players,
-    /// Cast speakers, AirPlay, Sonos, …), skipping ones that are unavailable. The names come from
-    /// the user's own instance — nothing about any particular server is baked into the app.
+    /// Only the players **Music Assistant** actually controls — the ones `music_assistant.play_media`
+    /// can stream to. This deliberately excludes media players MA can't drive (e.g. Amazon Echo /
+    /// Alexa devices, which Amazon doesn't allow third parties to cast to), so the user isn't offered
+    /// a speaker that would silently fail. Resolved on the user's own instance via a template over the
+    /// `music_assistant` integration's entities — nothing about any particular server is baked in.
     func mediaPlayers() async -> [HAMediaPlayer] {
-        guard let url = root?.appending(path: "api/states") else { return [] }
+        guard let url = root?.appending(path: "api/template") else { return [] }
+        // Build a JSON array of {id,name} for each available Music Assistant media_player.
+        let template = "{% set ns = namespace(items=[]) %}"
+            + "{% for e in integration_entities('music_assistant') if e.startswith('media_player.')"
+            + " and states(e) not in ['unavailable', 'unknown'] %}"
+            + "{% set ns.items = ns.items + [{'id': e, 'name': state_attr(e, 'friendly_name') or e}] %}"
+            + "{% endfor %}{{ ns.items | tojson }}"
         var request = URLRequest(url: url)
+        request.httpMethod = "POST"
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try? JSONSerialization.data(withJSONObject: ["template": template])
         request.timeoutInterval = 12
         guard let data = try? await URLSession.shared.data(for: request).0,
-              let states = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
+              let items = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
         var players: [HAMediaPlayer] = []
-        for entity in states {
-            guard let id = entity["entity_id"] as? String, id.hasPrefix("media_player.") else { continue }
-            let state = (entity["state"] as? String)?.lowercased()
-            if state == "unavailable" || state == "unknown" { continue }
-            let attrs = entity["attributes"] as? [String: Any]
-            let name = (attrs?["friendly_name"] as? String)?.trimmingCharacters(in: .whitespaces)
+        for item in items {
+            guard let id = item["id"] as? String else { continue }
+            let name = (item["name"] as? String)?.trimmingCharacters(in: .whitespaces)
             players.append(HAMediaPlayer(id: id, name: (name?.isEmpty == false ? name! : id)))
         }
         return players.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
