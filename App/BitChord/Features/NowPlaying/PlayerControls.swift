@@ -624,59 +624,88 @@ struct PlayerActionRow: View {
     }
 
     var body: some View {
-        ZStack {
-            // The audio/video switch, centred (YouTube-style).
-            PlayerModeToggle()
-            HStack(spacing: 0) {
-                BottomGlyph(symbol: AppSymbol.lyricsQuote, highlighted: panes.lyricsOpen,
-                            label: panes.lyricsOpen ? L10n.closeLyrics : L10n.openLyrics) {
-                    Haptics.shared.play(.tap)
-                    onToggleLyrics()
+        // The output control is a wide pill in a party (or with Listen Together shown); centring the
+        // switch then crowds it, so lay the row out evenly. Otherwise centre the switch (YouTube-style).
+        let wideOutput = settings.showListenTogetherButton || party.inParty
+        Group {
+            if wideOutput {
+                HStack(spacing: 0) {
+                    lyricsGlyph
+                    Spacer(minLength: 6)
+                    PlayerModeToggle()
+                    Spacer(minLength: 6)
+                    outputControl
+                    Spacer(minLength: 6)
+                    queueGlyph
                 }
-                .accessibilityIdentifier("nowPlaying.lyrics")
-                Spacer().frame(width: 10)
-                if settings.showListenTogetherButton || party.inParty {
-                    outputPill
-                } else {
-                    BottomGlyph(symbol: "hifispeaker.2.fill", label: L10n.audioOutput) {
-                        Haptics.shared.play(.tap)
-                        onOpenOutput()
-                    }
-                    .accessibilityIdentifier("nowPlaying.output")
-                }
-                Spacer()
-            BottomGlyph(symbol: AppSymbol.queue, highlighted: panes.queueOpen, label: L10n.upNext) {
-                Haptics.shared.play(panes.queueOpen ? .tap : .expand)
-                onToggleQueue()
-            }
-            .overlay {
+            } else {
                 ZStack {
-                    if !panes.queueOpen, let modeBadge { badge(modeBadge, bottom: false) }
-                    if !panes.queueOpen, autoplayEnabled { badge(.autoplay, bottom: true) }
-                }
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-                .animation(.easeInOut(duration: 0.18), value: panes.queueOpen)
-                .animation(.easeInOut(duration: 0.18), value: modeBadge)
-                .animation(.easeInOut(duration: 0.18), value: autoplayEnabled)
-                .transaction { transaction in
-                    if reduceMotion || settings.reduceAnimation {
-                        transaction.animation = nil
-                        transaction.disablesAnimations = true
+                    PlayerModeToggle()
+                    HStack(spacing: 0) {
+                        lyricsGlyph
+                        Spacer().frame(width: 10)
+                        outputControl
+                        Spacer()
+                        queueGlyph
                     }
                 }
-            }
-            .accessibilityValue(queueStatus)
-            .accessibilityActions {
-                if !controlsLocked && !panes.queueOpen {
-                    Button(shuffleEnabled ? L10n.shuffleOff : L10n.shuffleOn, action: onToggleShuffle)
-                    Button(PlayerRepeatText.nextLabel(repeatMode), action: onCycleRepeat)
-                    Button(autoplayEnabled ? L10n.autoplayOff : L10n.autoplayOn, action: onToggleAutoplay)
-                }
-            }
-            .accessibilityIdentifier("nowPlaying.queue")
             }
         }
+    }
+
+    private var lyricsGlyph: some View {
+        BottomGlyph(symbol: AppSymbol.lyricsQuote, highlighted: panes.lyricsOpen,
+                    label: panes.lyricsOpen ? L10n.closeLyrics : L10n.openLyrics) {
+            Haptics.shared.play(.tap)
+            onToggleLyrics()
+        }
+        .accessibilityIdentifier("nowPlaying.lyrics")
+    }
+
+    @ViewBuilder
+    private var outputControl: some View {
+        if settings.showListenTogetherButton || party.inParty {
+            outputPill
+        } else {
+            BottomGlyph(symbol: "hifispeaker.2.fill", label: L10n.audioOutput) {
+                Haptics.shared.play(.tap)
+                onOpenOutput()
+            }
+            .accessibilityIdentifier("nowPlaying.output")
+        }
+    }
+
+    private var queueGlyph: some View {
+        BottomGlyph(symbol: AppSymbol.queue, highlighted: panes.queueOpen, label: L10n.upNext) {
+            Haptics.shared.play(panes.queueOpen ? .tap : .expand)
+            onToggleQueue()
+        }
+        .overlay {
+            ZStack {
+                if !panes.queueOpen, let modeBadge { badge(modeBadge, bottom: false) }
+                if !panes.queueOpen, autoplayEnabled { badge(.autoplay, bottom: true) }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .animation(.easeInOut(duration: 0.18), value: panes.queueOpen)
+            .animation(.easeInOut(duration: 0.18), value: modeBadge)
+            .animation(.easeInOut(duration: 0.18), value: autoplayEnabled)
+            .transaction { transaction in
+                if reduceMotion || settings.reduceAnimation {
+                    transaction.animation = nil
+                    transaction.disablesAnimations = true
+                }
+            }
+        }
+        .accessibilityValue(queueStatus)
+        .accessibilityActions {
+            if !controlsLocked && !panes.queueOpen {
+                Button(shuffleEnabled ? L10n.shuffleOff : L10n.shuffleOn, action: onToggleShuffle)
+                Button(PlayerRepeatText.nextLabel(repeatMode), action: onCycleRepeat)
+                Button(autoplayEnabled ? L10n.autoplayOff : L10n.autoplayOn, action: onToggleAutoplay)
+            }
+        }
+        .accessibilityIdentifier("nowPlaying.queue")
     }
 
     private func badge(_ icon: QueueModeIcon, bottom: Bool) -> some View {
