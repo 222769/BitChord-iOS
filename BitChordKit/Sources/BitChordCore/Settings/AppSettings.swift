@@ -184,8 +184,10 @@ public final class AppSettings {
         didSet { write(.sleepTimerFadeOut, sleepTimerFadeOut) }
     }
 
-    /// Allow a newly connected Bluetooth output to resume a paused queue.
-    public var bluetoothAutoPlay: Bool = false {
+    /// Allow a newly connected Bluetooth output to resume a queue that a disconnect paused. On by
+    /// default so music picks back up when you return to the car (or connect headphones) after the
+    /// car/Bluetooth dropped out — e.g. walking back from a shop.
+    public var bluetoothAutoPlay: Bool = true {
         didSet { write(.bluetoothAutoPlay, bluetoothAutoPlay) }
     }
 
@@ -1258,7 +1260,7 @@ public final class AppSettings {
         skipSilence = readBool(.skipSilence, default: false)
         hapticFeedbackEnabled = readBool(.hapticFeedbackEnabled, default: true)
         sleepTimerFadeOut = readBool(.sleepTimerFadeOut, default: true)
-        bluetoothAutoPlay = readBool(.bluetoothAutoPlay, default: false)
+        bluetoothAutoPlay = readBool(.bluetoothAutoPlay, default: true)
         loudnessNormalization = readBool(.loudnessNormalization, default: true)
         loudnessOffOnSpeaker = readBool(.loudnessOffOnSpeaker, default: true)
         dolbyAtmos = readBool(.dolbyAtmos, default: true)
