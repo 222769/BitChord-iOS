@@ -488,9 +488,11 @@ private struct PortraitPlayer: View {
             artworkOverlay(slots, main: main, hero: hero)
         }
         // The inline "Watch video" picture, over the cover art and driven by the transport. Kept
-        // above the artwork overlay so it covers the cover in both the banner and the sleeve.
-        .overlay {
-            inlineVideoOverlay(hero: hero, heroHeight: heroHeight)
+        // above the artwork overlay so it covers the cover in both the banner and the sleeve. Placed by
+        // the same slots as the cover, so it tracks the layout: the big card on the main pane, the small
+        // thumbnail over the queue or lyrics — never overlapping the panel.
+        .overlayPreferenceValue(ArtworkSlotKey.self) { slots in
+            inlineVideoOverlay(slots: slots, main: main, hero: hero)
         }
         // Fullscreen takes the audio while it is up; the engine resumes where the video ended.
         .fullScreenCover(isPresented: $watch.fullscreen, onDismiss: {
@@ -752,26 +754,56 @@ private struct PortraitPlayer: View {
     /// or over the sleeve card otherwise. A 16:9 panel, so a wide video reads as having replaced the
     /// cover. It plays muted and follows the transport (see ``InlineVideoSurface``).
     @ViewBuilder
-    private func inlineVideoOverlay(hero: Bool, heroHeight: CGFloat) -> some View {
+    private func inlineVideoOverlay(slots: [ArtworkSlot], main: Bool, hero: Bool) -> some View {
         // Only ever the current track's video — never a stream still held from the previous one (guards
-        // the frame before `reconcile` runs on appear, so no stale picture flashes over the new song).
+        // the frame before the track-change handler runs on appear, so no stale picture flashes).
         if let stream = app.watchVideo.stream, app.watchVideo.streamVideoId == player.currentSong?.videoId {
-            let haveSleeve = sleeveFrame.width > 0 && sleeveFrame.height > 0
-            let width = hero || !haveSleeve ? size.width : sleeveFrame.width
-            let height = width * 9 / 16
-            let centerX = hero || !haveSleeve ? size.width / 2 : sleeveFrame.midX
-            let centerY = hero || !haveSleeve ? insets.top + height / 2 : sleeveFrame.midY
-            InlineVideoSurface(
-                stream: stream,
-                isPlaying: player.isPlaying,
-                position: player.position,
-                onTogglePlay: { player.togglePlayPause() },
-                onFullscreen: { app.watchVideo.enterFullscreen(player: player) }
-            )
-            .frame(width: width, height: height)
-            .clipShape(RoundedRectangle(cornerRadius: hero ? 0 : 8, style: .continuous))
-            .position(x: centerX, y: centerY)
+            // One picture whose frame follows the cover's slot, so the same player (and its buffer) moves
+            // between the big card on the main pane and the small thumbnail over the queue or lyrics,
+            // without ever overlapping the panel or reloading the stream.
+            GeometryReader { proxy in
+                let surface: ArtworkSurface = main ? .card : .thumb
+                let slotRect = slots.last(where: { $0.surface == surface }).map { proxy[$0.bounds] }
+                if let rect = videoRect(main: main, hero: hero, slotRect: slotRect) {
+                    InlineVideoSurface(
+                        stream: stream,
+                        isPlaying: player.isPlaying,
+                        position: player.position,
+                        onTogglePlay: { if main { player.togglePlayPause() } },
+                        onFullscreen: { app.watchVideo.enterFullscreen(player: player) },
+                        // Over the queue/lyrics the thumbnail is a picture only, and taps fall through to
+                        // the thumbnail's "reopen player" gesture.
+                        compact: !main
+                    )
+                    .frame(width: rect.width, height: rect.height)
+                    .clipShape(RoundedRectangle(cornerRadius: hero ? 0 : (main ? 8 : 6), style: .continuous))
+                    .position(x: rect.midX, y: rect.midY)
+                }
+            }
         }
+    }
+
+    /// Where the inline video sits: full-width across the top in the hero banner; a 16:9 panel over the
+    /// cover card on the main pane (the card slot, or the captured sleeve frame as a fallback); or
+    /// exactly the thumbnail slot over the queue/lyrics. Nil until a usable frame is known.
+    private func videoRect(main: Bool, hero: Bool, slotRect: CGRect?) -> CGRect? {
+        if main, hero {
+            let width = size.width
+            return CGRect(x: 0, y: insets.top, width: width, height: width * 9 / 16)
+        }
+        if main {
+            // Prefer the proven captured sleeve frame; the card slot is only a fallback.
+            let base = sleeveFrame.width > 0 ? sleeveFrame : (slotRect ?? .zero)
+            guard base.width > 0 else {
+                let width = size.width
+                return CGRect(x: 0, y: insets.top, width: width, height: width * 9 / 16)
+            }
+            let width = base.width
+            let height = width * 9 / 16
+            return CGRect(x: base.midX - width / 2, y: base.midY - height / 2, width: width, height: height)
+        }
+        // Panel: the thumbnail slot, already sized 16:9 for a video track.
+        return slotRect
     }
 
     /// A glyph under the sleeve that fades in with the drag to say which way a release would skip.

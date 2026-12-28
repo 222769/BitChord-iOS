@@ -197,17 +197,20 @@ struct InlineVideoSurface: View {
     var position: TimeInterval
     var onTogglePlay: () -> Void
     var onFullscreen: () -> Void
+    /// A small, chrome-free version for the queue/lyrics thumbnail: no play or fullscreen glyph, and it
+    /// takes no touches, so a tap on the thumbnail falls through to the gesture that reopens the player.
+    var compact: Bool = false
 
     var body: some View {
         InlineVideoLayer(url: stream.url, headers: stream.headers, isPlaying: isPlaying, position: position)
             .background(Color.black)
             .contentShape(Rectangle())
             // Tapping the picture plays/pauses (it is driven by the transport); the corner glyph
-            // opens fullscreen.
-            .onTapGesture { onTogglePlay() }
+            // opens fullscreen. The compact thumbnail is a picture only (see below).
+            .onTapGesture { if !compact { onTogglePlay() } }
             .overlay {
                 // A centred play glyph while paused, so the picture reads as a real player.
-                if !isPlaying {
+                if !compact, !isPlaying {
                     Image(systemName: "play.fill")
                         .font(.system(size: 26, weight: .bold))
                         .foregroundStyle(.white)
@@ -217,8 +220,12 @@ struct InlineVideoSurface: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                glyph("arrow.up.left.and.arrow.down.right", label: "Full screen", action: onFullscreen)
+                if !compact {
+                    glyph("arrow.up.left.and.arrow.down.right", label: "Full screen", action: onFullscreen)
+                }
             }
+            // The thumbnail is non-interactive, so taps reach the thumbnail's "reopen player" gesture.
+            .allowsHitTesting(!compact)
             .accessibilityElement(children: .contain)
     }
 
