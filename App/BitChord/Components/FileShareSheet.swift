@@ -24,9 +24,7 @@ enum ExportFilePrep {
     /// readable "Artist - Title.ext" instead of the on-disk hash. Falls back to the source itself.
     static func prepare(source: URL, title: String, artist: String) -> ExportFile {
         let ext = source.pathExtension.isEmpty ? "m4a" : source.pathExtension
-        let base = [artist, title].filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: " - ")
-        let safe = sanitized(base.isEmpty ? "Waveon track" : base)
-        let dest = FileManager.default.temporaryDirectory.appending(path: "\(safe).\(ext)")
+        let dest = temporaryURL(title: title, artist: artist, ext: ext)
         try? FileManager.default.removeItem(at: dest)
         do {
             try FileManager.default.copyItem(at: source, to: dest)
@@ -34,6 +32,13 @@ enum ExportFilePrep {
         } catch {
             return ExportFile(url: source)
         }
+    }
+
+    /// A temp-directory URL named "Artist - Title.ext" for an export.
+    static func temporaryURL(title: String, artist: String, ext: String) -> URL {
+        let base = [artist, title].filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: " - ")
+        let safe = sanitized(base.isEmpty ? "Waveon track" : base)
+        return FileManager.default.temporaryDirectory.appending(path: "\(safe).\(ext)")
     }
 
     /// Strips characters that don't belong in a filename and trims length.

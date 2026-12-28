@@ -295,8 +295,9 @@ struct SongDownloadRow: View {
     let accent: Color
 
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @State private var exportItem: ExportFile?
+    @State private var convertingMP3 = false
+    @State private var showFormatChooser = false
 
     var body: some View {
         let store = CollectionsStore.shared(for: model)
@@ -325,8 +326,8 @@ struct SongDownloadRow: View {
             }
         case nil:
             if service.isDownloaded(song.videoId) {
-                // Two taps on one row: the folder opens the Downloads folder, "Delete" removes the
-                // saved file. (A plain SheetActionRow has a single action, so this row is built by hand.)
+                // Export (pick a format, then share) and Delete on one row. The export button replaced
+                // the old "open folder" one, which looped back here when already in the Downloads folder.
                 HStack(alignment: .center, spacing: 18) {
                     Image(systemName: AppSymbol.downloaded)
                         .font(.system(size: 19, weight: .regular))
@@ -337,33 +338,40 @@ struct SongDownloadRow: View {
                         .font(CollectionsType.body)
                         .foregroundStyle(.primary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    HStack(spacing: 16) {
-                        Button(action: openDownloadsFolder) {
-                            Image(systemName: "folder")
-                                .font(.system(size: 18, weight: .regular))
-                                .foregroundStyle(accent)
+                    if convertingMP3 {
+                        // Static label, not a spinner — this app avoids looping motion.
+                        Text("Converting\u{2026}")
+                            .font(CollectionsType.body)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        HStack(spacing: 18) {
+                            Button { showFormatChooser = true } label: {
+                                Image(systemName: "square.and.arrow.up")
+                                    .font(.system(size: 18, weight: .regular))
+                                    .foregroundStyle(accent)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Export")
+                            .accessibilityIdentifier("songActions.export")
+                            Button {
+                                service.deleteDownload(song.videoId)
+                            } label: {
+                                Text(L10n.delete)
+                                    .font(CollectionsType.body)
+                                    .foregroundStyle(accent)
+                                    .lineLimit(1)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("songActions.deleteDownload")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Open downloads folder")
-                        .accessibilityIdentifier("songActions.openDownloadsFolder")
-                        Button {
-                            service.deleteDownload(song.videoId)
-                        } label: {
-                            Text(L10n.delete)
-                                .font(CollectionsType.body)
-                                .foregroundStyle(accent)
-                                .lineLimit(1)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("songActions.deleteDownload")
                     }
                 }
                 .padding(.horizontal, 22)
                 .padding(.vertical, 14)
                 .contentShape(Rectangle())
-                SheetActionRow(symbol: "square.and.arrow.up", label: "Save file", accent: accent,
-                               identifier: "songActions.export") {
-                    prepareExport(service: service)
+                .confirmationDialog("Export", isPresented: $showFormatChooser, titleVisibility: .visible) {
+                    Button("Original quality (AAC)") { prepareExport(service: service) }
+                    Button("MP3") { convertToMP3(service: service) }
                 }
                 .sheet(item: $exportItem) { FileShareSheet(url: $0.url) }
             } else if !isOffline {
@@ -383,12 +391,23 @@ struct SongDownloadRow: View {
         exportItem = ExportFilePrep.prepare(source: source, title: song.title, artist: song.artist)
     }
 
-    /// Closes the sheet (and the player, if open) and opens the in-app Downloads folder page.
-    private func openDownloadsFolder() {
-        model.router.dismissSheet()
-        dismiss()
-        model.router.nowPlaying.close()
-        model.router.open(.downloads)
+    /// Transcodes the downloaded track to an MP3 and opens the share sheet. Runs off the main actor;
+    /// a static "Converting…" label shows while it works (no spinner — the app avoids looping motion).
+    private func convertToMP3(service: CollectionsService) {
+        guard !convertingMP3, let source = service.savedFileURL(song.videoId) else { return }
+        Haptics.shared.play(.select)
+        convertingMP3 = true
+        let title = song.title, artist = song.artist
+        Task { @MainActor in
+            let dest = ExportFilePrep.temporaryURL(title: title, artist: artist, ext: "mp3")
+            do {
+                try await MP3Exporter.transcode(source: source, destination: dest)
+                exportItem = ExportFile(url: dest)
+            } catch {
+                // Source couldn't be decoded/encoded; leave the sheet as is.
+            }
+            convertingMP3 = false
+        }
     }
 }
 

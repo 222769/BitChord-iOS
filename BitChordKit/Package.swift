@@ -43,7 +43,7 @@ let modules: [(name: String, dependencies: [Target.Dependency])] = [
     ("Playback", [core, "PlaybackQueue", "AudioDSP", "AudioCache", "PlaybackPolicy"]),
     ("Automix", [core, "AudioDSP", "AutomixAnalyzer", onnxRuntime]),
     ("Lyrics", [core]),
-    ("Downloads", [core]),
+    ("Downloads", [core, .product(name: "SwiftLAME", package: "SwiftLAME")]),
     ("Sources", [core]),
     ("NetworkLibrary", [core, .product(name: "AMSMB2", package: "AMSMB2")]),
     ("ListenTogether", [core]),
@@ -82,10 +82,13 @@ let package = Package(
         .library(name: "BitChordKit", targets: modules.map(\.name) + ["CrashReporting"]),
     ],
     // NetworkLibrary streams SMB shares through AMSMB2 (LGPL-2.1, wraps libsmb2);
-    // Automix runs ONNX Runtime; CrashReporting wraps Sentry (MIT).
+    // Automix runs ONNX Runtime; CrashReporting wraps Sentry (MIT); Downloads transcodes to MP3 via
+    // SwiftLAME (LGPL-2.1, builds LAME from source) — vendored (a path dep) because its LAME target
+    // uses unsafe build flags, which SwiftPM forbids for a remote-URL dependency.
     dependencies: [
         .package(url: "https://github.com/amosavian/AMSMB2.git", from: "4.0.0"),
         .package(path: "../Vendor/onnxruntime-swift-package-manager"),
+        .package(path: "../Vendor/SwiftLAME"),
     ],
     targets: modules.map { module in
         .target(name: module.name, dependencies: module.dependencies, resources: moduleResources[module.name])
