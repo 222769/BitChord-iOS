@@ -192,7 +192,7 @@ struct SettingsScreen: View {
                 router.open(.listenTogether)
             }
         case .homeAssistant:
-            SettingsRow(symbol: "house.fill", title: "Home Assistant",
+            SettingsRow(symbol: "house.fill", title: "Home Assistant [BETA]",
                         subtitle: "Publish now playing") {
                 showHomeAssistant = true
             }

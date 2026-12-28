@@ -81,7 +81,7 @@ struct HomeAssistantSettingsSheet: View {
                     Text("The players Waveon can send music to from the Audio output screen. Amazon Echo / Alexa devices aren't listed — Music Assistant can't stream to them.")
                 }
             }
-            .navigationTitle("Home Assistant")
+            .navigationTitle("Home Assistant [BETA]")
             .navigationBarTitleDisplayMode(.inline)
             // If a server is already set up, show its speakers as soon as the sheet opens.
             .onAppear { importSpeakers() }
