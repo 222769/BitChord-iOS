@@ -217,12 +217,28 @@ struct PlayerHeroBanner: View {
     var body: some View {
         // Overlays of a flexible clear base, so the filled picture can't size the banner.
         Color.clear
+            .background {
+                if let image {
+                    // A blurred, filled copy of the cover sits behind it, so the strip above the cover
+                    // (behind the status bar and Dynamic Island) is a soft blur of the art rather than a
+                    // black band — the way the BitChord player bleeds a blurred cover up under the notch.
+                    // Static blur, no motion.
+                    GeometryReader { geo in
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                            .clipped()
+                            .blur(radius: 48)
+                    }
+                }
+            }
             .overlay(alignment: .top) {
                 if let image {
                     // Fit the cover to the full width and pin it to the top rather than filling
                     // (which centre-crops the sides of a wide/video thumbnail — clipping the cover's
-                    // edges). The art-tinted backdrop shows through below, so the cover reads whole
-                    // and edge-to-edge, the way the current BitChord player does.
+                    // edges). The blurred copy above fills behind the status bar; the backdrop shows
+                    // below, so the cover reads whole and edge-to-edge, the way BitChord's player does.
                     Image(uiImage: image)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
