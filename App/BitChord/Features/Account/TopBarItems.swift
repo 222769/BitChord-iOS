@@ -39,6 +39,11 @@ struct TopBarPlacement: Equatable {
         showsItems && tab == .home && route == nil
     }
 
+    /// A direct Settings gear on Home, so Settings isn't buried under the account photo.
+    var showsSettings: Bool {
+        showsItems && tab == .home && route == nil
+    }
+
     /// These pages place the account photo themselves, after their own buttons.
     var hasLocalFolderToolbar: Bool {
         switch route {
@@ -122,6 +127,17 @@ private struct AppTopBarItems: ViewModifier {
                         case nil: EmptyView()
                         }
                         TopBarDownloadButton()
+                    }
+                }
+                if placement.showsSettings {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            router.openSettings()
+                        } label: {
+                            Image(systemName: AppSymbol.settings)
+                        }
+                        .accessibilityLabel(L10n.settings)
+                        .accessibilityIdentifier("topBar.settings")
                     }
                 }
                 if (placement.route == nil || placement.showsItems) && !placement.hasLocalFolderToolbar {
