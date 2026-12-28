@@ -562,7 +562,9 @@ private struct PortraitPlayer: View {
     /// flip the screen between the banner and the sleeve (NowPlayingScreen.kt's `heroT`).
     private var heroMode: Bool {
         model.hero.isHero(
-            fullBleedArtwork: settings.fullBleedArtwork && !song.isVideo,
+            // A widescreen (music-video) cover is never full-bleed: pinned to the top it bleeds
+            // behind the Dynamic Island and leaves a lonely strip. It shows as a centred card instead.
+            fullBleedArtwork: settings.fullBleedArtwork && !song.isVideo && !coverIsWide,
             fillsWindow: fillsWindow,
             // The mini player's cover counts: the banner draws it until the player's own arrives.
             // A fresh player waiting on its own took a pull's first frame for a sleeve, flew the
@@ -572,8 +574,20 @@ private struct PortraitPlayer: View {
         )
     }
 
+    /// A widescreen cover — a music-video thumbnail on a track the catalogue didn't flag as a video.
+    /// Detected from the loaded image so it works however the track is classified.
+    private var coverIsWide: Bool {
+        guard let size = artworkImage?.size, size.height > 0 else { return false }
+        return size.width / size.height > 1.3
+    }
+
     private var artworkAspect: CGFloat {
-        settings.thumbnailAspect(isVideo: song.isVideo)
+        // Show a widescreen cover as a 16:9 card (capped), so the whole thumbnail reads like YouTube
+        // rather than being cropped to a square or blown out full-bleed.
+        if coverIsWide, let size = artworkImage?.size, size.height > 0 {
+            return min(size.width / size.height, 16.0 / 9.0)
+        }
+        return settings.thumbnailAspect(isVideo: song.isVideo)
     }
 
     private var wideArtwork: Bool {
