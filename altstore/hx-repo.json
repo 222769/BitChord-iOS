@@ -4,7 +4,7 @@
   "subtitle": "Waveon & HX Media apps",
   "description": "Private app source for HX Media. Home of Waveon — a native YouTube Music client with full iOS media controls, CarPlay / steering-wheel controls, AirPlay, and Home Assistant now-playing.",
   "iconURL": "https://github.com/222769/BitChord-iOS/releases/download/latest/hx-repo-icon.png",
-  "website": "https://hxmedia.net",
+  "website": "https://waveon.hxali.com",
   "tintColor": "#7C4DE8",
   "apps": [
     {

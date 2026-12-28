@@ -7,8 +7,11 @@ public struct AppUpdate: Decodable, Hashable, Sendable {
     public let buildVersion: String
     public let localizedDescription: String
 
-    public static let sourceURL = URL(string: "https://bitchord.zolsia.com/source.json")!
-    public static let downloadURL = URL(string: "https://bitchord.zolsia.com/")!
+    // Waveon's own AltStore source on GitHub (the HX-Repo manifest CI keeps current on the hxmedia
+    // branch), so the updater tracks Waveon releases — not the upstream project. Download sends the
+    // user to the GitHub release to install/update through SideStore.
+    public static let sourceURL = URL(string: "https://raw.githubusercontent.com/222769/BitChord-iOS/hxmedia/altstore/hx-repo.json")!
+    public static let downloadURL = URL(string: "https://github.com/222769/BitChord-iOS/releases/latest")!
 
     public static func available(
         in data: Data, currentVersion: String, currentBuild: String
