@@ -632,8 +632,6 @@ struct PlayerActionRow: View {
             }
             .accessibilityIdentifier("nowPlaying.lyrics")
             Spacer(minLength: 8)
-            WatchVideoGlyph()
-            Spacer(minLength: 8)
             if settings.showListenTogetherButton || party.inParty {
                 outputPill
             } else {
@@ -725,7 +723,7 @@ enum PlayerRepeatText {
     }
 }
 
-/// Not private: ``WatchVideoGlyph`` reuses it so the video button matches the row exactly.
+/// A glyph in the player's bottom control row (lyrics / output / queue).
 struct BottomGlyph: View {
     let symbol: String
     var highlighted = false

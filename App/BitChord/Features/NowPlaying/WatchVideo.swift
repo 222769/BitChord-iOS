@@ -87,26 +87,52 @@ final class WatchVideoModel {
     }
 }
 
-/// The player bottom-row glyph that turns inline video on and off. Self-contained: it reads the
-/// player and the shared model from the environment, so the control row only has to place it.
-struct WatchVideoGlyph: View {
+/// A YouTube-style audio/video switch for the top of the player: a frosted pill with a headphones
+/// segment (audio — the cover art) and a video segment, the active one lifted. Tapping video resolves
+/// and shows the inline picture; tapping headphones returns to the art. Self-contained — it reads the
+/// player and the shared model from the environment, so each layout only has to place it.
+struct PlayerModeToggle: View {
     @Environment(PlayerController.self) private var player
     @Environment(AppModel.self) private var app
 
     var body: some View {
         @Bindable var watch = app.watchVideo
-        BottomGlyph(symbol: "video.fill", highlighted: watch.isActive, label: "Watch video") {
-            watch.toggle(player: player, resolver: app.streamResolver)
+        let videoOn = watch.isActive
+        HStack(spacing: 0) {
+            segment(symbol: "headphones", selected: !videoOn, label: L10n.audioOutput) {
+                if videoOn { watch.close(player: player) }
+            }
+            segment(symbol: "play.rectangle.fill", selected: videoOn, label: "Watch video") {
+                guard !videoOn else { return }
+                watch.toggle(player: player, resolver: app.streamResolver)
+            }
         }
-        .accessibilityIdentifier("nowPlaying.watchVideo")
-        // No spinner by design (motion): the glyph just dims while the stream resolves.
-        .opacity(watch.resolving ? 0.4 : 1)
-        .disabled(watch.resolving || player.currentSong == nil)
+        .padding(3)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(Capsule().stroke(.white.opacity(0.14), lineWidth: 0.5))
+        // No spinner by design (motion): the pill just dims while the stream resolves.
+        .opacity(watch.resolving ? 0.6 : 1)
+        .disabled(player.currentSong == nil)
+        .accessibilityIdentifier("nowPlaying.modeToggle")
         .alert("No video available", isPresented: $watch.unavailable) {
             Button(L10n.ok, role: .cancel) {}
         } message: {
             Text("This track doesn't have a video to watch.")
         }
+    }
+
+    private func segment(symbol: String, selected: Bool, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(selected ? Color.black : Color.white.opacity(0.9))
+                .frame(width: 44, height: 28)
+                .background { if selected { Capsule().fill(.white) } }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(selected ? [.isSelected] : [])
     }
 }
 
@@ -119,17 +145,13 @@ struct InlineVideoSurface: View {
     var isPlaying: Bool
     var position: TimeInterval
     var onFullscreen: () -> Void
-    var onClose: () -> Void
 
     var body: some View {
         InlineVideoLayer(url: stream.url, headers: stream.headers, isPlaying: isPlaying, position: position)
             .background(Color.black)
             .contentShape(Rectangle())
             .onTapGesture { onFullscreen() }
-            .overlay(alignment: .topLeading) {
-                glyph("xmark", label: L10n.close, action: onClose)
-            }
-            .overlay(alignment: .topTrailing) {
+            .overlay(alignment: .bottomTrailing) {
                 glyph("arrow.up.left.and.arrow.down.right", label: "Full screen", action: onFullscreen)
             }
             .accessibilityElement(children: .contain)

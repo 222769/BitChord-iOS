@@ -110,6 +110,13 @@ struct LandscapePlayer: View {
         .overlayPreferenceValue(ArtworkSlotKey.self) { slots in
             artworkOverlay(slots)
         }
+        // The YouTube-style audio/video switch, at the top over everything.
+        .overlay(alignment: .top) {
+            if player.currentSong != nil {
+                PlayerModeToggle()
+                    .padding(.top, 28)
+            }
+        }
         .gesture(
             DragGesture(minimumDistance: 20, coordinateSpace: .global)
                 .updating($dragging) { _, state, _ in state = true }
@@ -251,8 +258,7 @@ struct LandscapePlayer: View {
                             stream: stream,
                             isPlaying: player.isPlaying,
                             position: player.position,
-                            onFullscreen: { app.watchVideo.enterFullscreen(player: player) },
-                            onClose: { app.watchVideo.close(player: player) }
+                            onFullscreen: { app.watchVideo.enterFullscreen(player: player) }
                         )
                         .frame(width: rect.width, height: rect.width * 9 / 16)
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))

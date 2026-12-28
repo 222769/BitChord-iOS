@@ -490,6 +490,13 @@ private struct PortraitPlayer: View {
         .overlay {
             inlineVideoOverlay(hero: hero, heroHeight: heroHeight)
         }
+        // The YouTube-style audio/video switch, at the top over everything.
+        .overlay(alignment: .top) {
+            if player.currentSong != nil {
+                PlayerModeToggle()
+                    .padding(.top, insets.top + 38)
+            }
+        }
         // Fullscreen takes the audio while it is up; the engine resumes where the video ended.
         .fullScreenCover(isPresented: $watch.fullscreen, onDismiss: {
             app.watchVideo.exitFullscreen(player: player, at: fullscreenEndedAt)
@@ -741,8 +748,7 @@ private struct PortraitPlayer: View {
                 stream: stream,
                 isPlaying: player.isPlaying,
                 position: player.position,
-                onFullscreen: { app.watchVideo.enterFullscreen(player: player) },
-                onClose: { app.watchVideo.close(player: player) }
+                onFullscreen: { app.watchVideo.enterFullscreen(player: player) }
             )
             .frame(width: width, height: height)
             .clipShape(RoundedRectangle(cornerRadius: hero ? 0 : 8, style: .continuous))
