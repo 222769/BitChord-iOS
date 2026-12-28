@@ -63,7 +63,14 @@ final class CarRemoteServer: @unchecked Sendable {
     /// but with no internet of its own) still gets the art, and so the page can read its colours from a
     /// same-origin image. Keyed by the remote URL; replaced when the track changes.
     private var artCache: (url: String, data: Data, type: String)?
-    private let artSession = URLSession(configuration: .ephemeral)
+    private let artSession: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        // Fail fast: the proxy assumes the phone has internet even when the car doesn't, so if the
+        // phone is also offline the car's page should fall back quickly rather than stall for a minute.
+        config.timeoutIntervalForRequest = 8
+        config.waitsForConnectivity = false
+        return URLSession(configuration: config)
+    }()
     private var listener: NWListener?
     private var desiredPort: UInt16?
     private var _status: Status = .off
@@ -247,11 +254,14 @@ final class CarRemoteServer: @unchecked Sendable {
         }
         artSession.dataTask(with: remote) { [weak self] data, response, _ in
             guard let self else { connection.cancel(); return }
-            guard let data, !data.isEmpty else {
+            // Only cache and serve a genuine image. A failed fetch can still return a body (an HTML
+            // 403/404 page); serving that as image/jpeg would wedge a broken cover for the whole track.
+            let http = response as? HTTPURLResponse
+            let type = http?.value(forHTTPHeaderField: "Content-Type") ?? "image/jpeg"
+            guard let data, !data.isEmpty, http?.statusCode == 200, type.hasPrefix("image/") else {
                 self.send(connection, status: "404 Not Found", contentType: "text/plain", body: Data("No art".utf8))
                 return
             }
-            let type = (response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Type") ?? "image/jpeg"
             self.lock.lock(); self.artCache = (url, data, type); self.lock.unlock()
             self.sendArt(connection, data: data, type: type)
         }.resume()
