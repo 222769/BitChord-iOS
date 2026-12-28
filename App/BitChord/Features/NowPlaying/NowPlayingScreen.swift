@@ -361,6 +361,8 @@ private struct PortraitPlayer: View {
     @Namespace private var namespace
 
     @State private var sleeveFrame: CGRect = .zero
+    /// Where the fullscreen video player was when it closed, so the audio engine resumes there.
+    @State private var fullscreenEndedAt: TimeInterval = 0
     @State private var deckBase: CGFloat = 300
     /// The deck is still sliding away: Android's `mounted` in `SlidingPlayerDeck`.
     @State private var deckMounted = false
@@ -374,6 +376,7 @@ private struct PortraitPlayer: View {
     private static let topStrip: CGFloat = 34
 
     var body: some View {
+        @Bindable var watch = app.watchVideo
         let main = model.panes.pane == .main
         let moving = router.nowPlaying.isMoving
         let hero = fillsWindow && router.nowPlaying.isBanner(live: heroMode)
@@ -481,6 +484,25 @@ private struct PortraitPlayer: View {
         // The one real artwork, drawn over the faded player and placed by the dock.
         .overlayPreferenceValue(ArtworkSlotKey.self) { slots in
             artworkOverlay(slots, main: main, hero: hero)
+        }
+        // The inline "Watch video" picture, over the cover art and driven by the transport. Kept
+        // above the artwork overlay so it covers the cover in both the banner and the sleeve.
+        .overlay {
+            inlineVideoOverlay(hero: hero, heroHeight: heroHeight)
+        }
+        // Fullscreen takes the audio while it is up; the engine resumes where the video ended.
+        .fullScreenCover(isPresented: $watch.fullscreen, onDismiss: {
+            app.watchVideo.exitFullscreen(player: player, at: fullscreenEndedAt)
+        }) {
+            if let stream = app.watchVideo.stream {
+                VideoPlayerContainer(stream: stream, startAt: player.position) { fullscreenEndedAt = $0 }
+                    .ignoresSafeArea()
+                    .background(Color.black.ignoresSafeArea())
+            }
+        }
+        // A skip or an auto-advance under the video retires it; the new track keeps its own audio.
+        .onChange(of: player.currentSong?.videoId) { _, _ in
+            if app.watchVideo.isActive { app.watchVideo.trackChanged() }
         }
         .onChange(of: heroMode, initial: true) { _, now in
             router.nowPlaying.reportBanner(now)
@@ -701,6 +723,30 @@ private struct PortraitPlayer: View {
                     ArtworkFootOverlay(song: song, model: model, rect: rect, pose: pose, visible: main)
                 }
             }
+        }
+    }
+
+    /// The inline "Watch video" picture, placed where the cover art is: across the top in the banner,
+    /// or over the sleeve card otherwise. A 16:9 panel, so a wide video reads as having replaced the
+    /// cover. It plays muted and follows the transport (see ``InlineVideoSurface``).
+    @ViewBuilder
+    private func inlineVideoOverlay(hero: Bool, heroHeight: CGFloat) -> some View {
+        if let stream = app.watchVideo.stream {
+            let haveSleeve = sleeveFrame.width > 0 && sleeveFrame.height > 0
+            let width = hero || !haveSleeve ? size.width : sleeveFrame.width
+            let height = width * 9 / 16
+            let centerX = hero || !haveSleeve ? size.width / 2 : sleeveFrame.midX
+            let centerY = hero || !haveSleeve ? insets.top + height / 2 : sleeveFrame.midY
+            InlineVideoSurface(
+                stream: stream,
+                isPlaying: player.isPlaying,
+                position: player.position,
+                onFullscreen: { app.watchVideo.enterFullscreen(player: player) },
+                onClose: { app.watchVideo.close(player: player) }
+            )
+            .frame(width: width, height: height)
+            .clipShape(RoundedRectangle(cornerRadius: hero ? 0 : 8, style: .continuous))
+            .position(x: centerX, y: centerY)
         }
     }
 

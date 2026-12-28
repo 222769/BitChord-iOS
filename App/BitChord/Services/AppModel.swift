@@ -67,6 +67,9 @@ final class AppModel {
     let settings: AppSettings
     // Home and its layout editor use the same fetched shelves.
     private(set) var homeFeed = HomeFeedModel()
+    /// Inline "Watch video" state (the picture shown in place of the cover art), shared by the
+    /// player's control-row glyph and the Now Playing screen.
+    let watchVideo = WatchVideoModel()
     let likeState: LikeState
     let searchHistory: SearchHistory
     let router: AppRouter
