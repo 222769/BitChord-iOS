@@ -777,6 +777,23 @@ private struct PortraitPlayer: View {
                     )
                     .frame(width: rect.width, height: rect.height)
                     .clipShape(RoundedRectangle(cornerRadius: hero ? 0 : (main ? 8 : 6), style: .continuous))
+                    // In the full-bleed banner, dissolve the bottom into the backdrop just like the cover
+                    // banner does (BannerDissolve), so the picture fades in instead of ending on a hard
+                    // edge. Other placements keep their clean rounded edge.
+                    .mask {
+                        if hero {
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .black, location: 0),
+                                    .init(color: .black, location: 1 - NowPlayingLayout.heroFadeFraction),
+                                    .init(color: .clear, location: 1),
+                                ],
+                                startPoint: .top, endPoint: .bottom
+                            )
+                        } else {
+                            Rectangle().fill(.black)
+                        }
+                    }
                     .position(x: rect.midX, y: rect.midY)
                 }
             }
