@@ -7,6 +7,9 @@ struct HomeAssistantSettingsSheet: View {
     @State private var store = HomeAssistantSettings.shared
     @State private var testing = false
     @State private var testResult: Bool?
+    @State private var speakers: [HAMediaPlayer] = []
+    @State private var loadingSpeakers = false
+    @State private var loadedSpeakers = false
 
     var body: some View {
         @Bindable var store = store
@@ -50,9 +53,38 @@ struct HomeAssistantSettingsSheet: View {
                     }
                     .disabled(testing || store.baseURL.isEmpty || store.token.isEmpty)
                 }
+
+                Section {
+                    Button(action: importSpeakers) {
+                        HStack {
+                            Text("Import speakers")
+                            Spacer()
+                            if loadingSpeakers {
+                                // Static label, not a spinner — this app avoids looping motion.
+                                Text("Finding\u{2026}").foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .disabled(loadingSpeakers || store.baseURL.isEmpty || store.token.isEmpty)
+                    if loadedSpeakers {
+                        if speakers.isEmpty {
+                            Text("No Music Assistant speakers found").foregroundStyle(.secondary)
+                        } else {
+                            ForEach(speakers) { speaker in
+                                Label(speaker.name, systemImage: "hifispeaker.2")
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Music Assistant speakers")
+                } footer: {
+                    Text("The players Waveon can send music to from the Audio output screen. Amazon Echo / Alexa devices aren't listed — Music Assistant can't stream to them.")
+                }
             }
             .navigationTitle("Home Assistant")
             .navigationBarTitleDisplayMode(.inline)
+            // If a server is already set up, show its speakers as soon as the sheet opens.
+            .onAppear { importSpeakers() }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
@@ -73,6 +105,22 @@ struct HomeAssistantSettingsSheet: View {
             let ok = await client.testConnection()
             testing = false
             testResult = ok
+            // Once we know it's reachable, pull the Music Assistant speakers so the user sees them.
+            if ok { importSpeakers() }
+        }
+    }
+
+    /// Fetches the Music Assistant players from the configured server and lists them, so the user can
+    /// see which speakers Waveon will be able to play to.
+    private func importSpeakers() {
+        let client = HomeAssistantClient(baseURL: store.baseURL, token: store.token)
+        guard client.isConfigured else { return }
+        loadingSpeakers = true
+        Task {
+            let found = await client.mediaPlayers()
+            speakers = found
+            loadingSpeakers = false
+            loadedSpeakers = true
         }
     }
 }
