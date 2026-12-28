@@ -29,11 +29,14 @@ struct LandscapePlayer: View {
     @GestureState private var dragging = false
     @GestureState private var swiping = false
     @State private var sleeveDragAxis: Axis?
+    /// Where the fullscreen video player was when it closed, so the audio engine resumes there.
+    @State private var fullscreenEndedAt: TimeInterval = 0
 
     /// The widest the two columns get between them; lyrics are read down, not across.
     static let maxWidth: CGFloat = 1100
 
     var body: some View {
+        @Bindable var watch = app.watchVideo
         let compact = size.height < NowPlayingLayout.landscapeCompactHeight
         let gutter: CGFloat = compact ? 20 : NowPlayingLayout.gutter
         ZStack(alignment: .top) {
@@ -134,6 +137,20 @@ struct LandscapePlayer: View {
                 if !dragging { router.nowPlaying.abandonHold(settlingOpen: true) }
             }
         }
+        // Fullscreen takes the audio while it is up; the engine resumes where the video ended.
+        .fullScreenCover(isPresented: $watch.fullscreen, onDismiss: {
+            app.watchVideo.exitFullscreen(player: player, at: fullscreenEndedAt)
+        }) {
+            if let stream = app.watchVideo.stream {
+                VideoPlayerContainer(stream: stream, startAt: player.position) { fullscreenEndedAt = $0 }
+                    .ignoresSafeArea()
+                    .background(Color.black.ignoresSafeArea())
+            }
+        }
+        // A skip or an auto-advance under the video retires it; the new track keeps its own audio.
+        .onChange(of: player.currentSong?.videoId) { _, _ in
+            if app.watchVideo.isActive { app.watchVideo.trackChanged() }
+        }
     }
 
     /// The sleeve's place in the left column stays the same in every state. The artwork itself is
@@ -227,6 +244,20 @@ struct LandscapePlayer: View {
                     .animation(.timingCurve(0.215, 0.61, 0.355, 1, duration: 0.5), value: model.scrub.scrubbing)
                     // The sleeve takes no touches; the Best Part pill on its foot does.
                     .allowsHitTesting(false)
+                    // The inline "Watch video" picture, over the cover and driven by the transport.
+                    // A 16:9 panel centred on the sleeve, so a wide video reads as replacing the cover.
+                    if let stream = app.watchVideo.stream {
+                        InlineVideoSurface(
+                            stream: stream,
+                            isPlaying: player.isPlaying,
+                            position: player.position,
+                            onFullscreen: { app.watchVideo.enterFullscreen(player: player) },
+                            onClose: { app.watchVideo.close(player: player) }
+                        )
+                        .frame(width: rect.width, height: rect.width * 9 / 16)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .position(x: rect.midX, y: rect.midY)
+                    }
                     ArtworkFootOverlay(song: song, model: model, rect: rect, pose: pose, visible: !model.panes.panelOpen)
                 }
             }
