@@ -51,7 +51,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
     case downloadQuality, downloadWifiOnly, exportCompatibleDownloads, downloadCanvas,
          keepLikedDownloaded, autoSyncPlaylists, syncedPlaylists, syncNow
     // Playback
-    case pureAudio, preferMusicOnly, loudnessNormalization, loudnessOffOnSpeaker, crossfade, automix,
+    case pureAudio, preferMusicOnly, autoplay, loudnessNormalization, loudnessOffOnSpeaker, crossfade, automix,
          automixPerformance, karaoke, skipSilence, hapticFeedback, sleepTimerFadeOut, bluetoothAutoPlay, spatialAudio, equalizer
     // Appearance
     case theme, portraitCoverArt, reduceAnimation, reduceDynamicBlur, fullScreenCoverArt, showTotalDuration,
@@ -234,6 +234,7 @@ enum SettingsCatalog {
         // Playback — behaviour while a track plays.
         let playback = [
             row(.preferMusicOnly, L10n.preferMusicOnly, "video", "audio", "music video"),
+            row(.autoplay, L10n.autoplay, "autoplay", "auto play", "radio", "suggestions", "similar", "continue", "queue", "endless", "recommended", "mix"),
             row(.bluetoothAutoPlay, L10n.bluetoothAutoPlay, L10n.bluetoothAutoPlaySubtitle,
                 "bluetooth", "autoplay", "auto play", "resume", "airpods", "headphones", "speaker"),
             row(.hapticFeedback, L10n.hapticFeedback, L10n.hapticFeedbackSubtitle,

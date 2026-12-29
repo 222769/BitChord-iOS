@@ -429,6 +429,9 @@ struct SettingsScreen: View {
         case .preferMusicOnly:
             SettingsToggleRow(symbol: "play.rectangle", title: L10n.preferMusicOnly,
                               subtitle: L10n.preferMusicOnlySubtitle, isOn: $settings.preferMusicOnly)
+        case .autoplay:
+            SettingsToggleRow(symbol: "infinity", title: L10n.autoplay,
+                              subtitle: L10n.autoplayEmptyDescription, isOn: $settings.autoplay)
         case .loudnessNormalization:
             SettingsToggleRow(symbol: "speaker.wave.2.fill", title: L10n.loudnessNormalization,
                               subtitle: L10n.loudnessNormalizationSubtitle, isOn: $settings.loudnessNormalization)
