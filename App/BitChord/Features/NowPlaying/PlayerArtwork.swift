@@ -210,6 +210,9 @@ struct PlayerHeroBanner: View {
     /// Blur the cover into the strip behind the status bar/Dynamic Island. Off in video mode, where the
     /// inline video replaces the cover and any blur above it would bleed into the picture.
     var topBlur = false
+    /// Darken the foot of the banner so the title reads over it. Off in video mode, where the fade
+    /// would bleed over the inline video (and the cover it shows while the video resolves).
+    var bottomFade = true
     var canvas: CanvasArtwork?
     var isPlaying = false
     var pausedForTransition = false
@@ -266,17 +269,19 @@ struct PlayerHeroBanner: View {
                 }
             }
             .overlay(alignment: .bottom) {
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: .black.opacity(extendsBehindTitle ? 0.44 : 0.18), location: 0.48),
-                        .init(color: .black.opacity(extendsBehindTitle ? 0.62 : 0.46), location: 1),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: 180)
-                .allowsHitTesting(false)
+                if bottomFade {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .black.opacity(extendsBehindTitle ? 0.44 : 0.18), location: 0.48),
+                            .init(color: .black.opacity(extendsBehindTitle ? 0.62 : 0.46), location: 1),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 180)
+                    .allowsHitTesting(false)
+                }
             }
             .animation(.easeOut(duration: 0.3), value: image == nil)
     }
