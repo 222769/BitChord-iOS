@@ -575,7 +575,10 @@ private struct PortraitPlayer: View {
         model.hero.isHero(
             // A widescreen (music-video) cover is never full-bleed: pinned to the top it bleeds
             // behind the Dynamic Island and leaves a lonely strip. It shows as a centred card instead.
-            fullBleedArtwork: settings.fullBleedArtwork && !song.isVideo && !coverIsWide,
+            // Watch-video mode also drops full-bleed, so the inline video plays in the centred square
+            // sleeve (the pre-full-bleed look) instead of riding the cover up to the top of the screen;
+            // the full-bleed cover returns the moment the user switches back to audio.
+            fullBleedArtwork: settings.fullBleedArtwork && !song.isVideo && !coverIsWide && !app.watchVideo.videoMode,
             fillsWindow: fillsWindow,
             // The mini player's cover counts: the banner draws it until the player's own arrives.
             // A fresh player waiting on its own took a pull's first frame for a sleeve, flew the
