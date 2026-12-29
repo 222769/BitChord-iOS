@@ -240,16 +240,19 @@ struct PlayerHeroBanner: View {
             }
             .overlay(alignment: .top) {
                 if let image {
-                    // Fit the cover to the full width and pin it to the top rather than filling
-                    // (which centre-crops the sides of a wide/video thumbnail — clipping the cover's
-                    // edges). The blurred copy above fills behind the status bar; the backdrop shows
-                    // below, so the cover reads whole and edge-to-edge, the way BitChord's player does.
-                    Image(uiImage: image)
-                        .resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                        .padding(.top, topInset)
-                        .transition(.opacity)
+                    // Fill the whole banner edge-to-edge, cropping as needed, pinned to the top — and run
+                    // clear to the top of the screen behind the status bar and Dynamic Island (Apple Music
+                    // ignores the notch, so we do too). Replaces the old .fit square that left the cover
+                    // floating over a big blurred backdrop. (Wide/video covers never reach here — they stay
+                    // a centred card via the heroMode gate — so fill only ever crops a tall cover's foot.)
+                    GeometryReader { geo in
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                            .clipped()
+                    }
+                    .transition(.opacity)
                 }
             }
             .overlay {
@@ -266,16 +269,18 @@ struct PlayerHeroBanner: View {
                 }
             }
             .overlay(alignment: .bottom) {
+                // A short, gentle darkening at the very foot so the title reads — Apple Music keeps this
+                // subtle (the old gradient was tall and heavy, which read as a strong blurry smear).
                 LinearGradient(
                     stops: [
                         .init(color: .clear, location: 0),
-                        .init(color: .black.opacity(extendsBehindTitle ? 0.44 : 0.18), location: 0.48),
-                        .init(color: .black.opacity(extendsBehindTitle ? 0.62 : 0.46), location: 1),
+                        .init(color: .black.opacity(extendsBehindTitle ? 0.22 : 0.10), location: 0.55),
+                        .init(color: .black.opacity(extendsBehindTitle ? 0.34 : 0.22), location: 1),
                     ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: 180)
+                .frame(height: 120)
                 .allowsHitTesting(false)
             }
             .animation(.easeOut(duration: 0.3), value: image == nil)

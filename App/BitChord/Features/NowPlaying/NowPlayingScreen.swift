@@ -397,13 +397,10 @@ private struct PortraitPlayer: View {
                 PlayerHeroBanner(
                     image: artworkImage,
                     extendsBehindTitle: heroHeight > bannerHeight,
-                    // Always start the cover below the status bar and Dynamic Island, so it skips the
-                    // notch and the art-tinted blurred backdrop fills the strip behind them, instead of
-                    // the cover bleeding up under the island.
-                    topInset: insets.top,
-                    // Blur the cover into that strip only in audio mode; in video mode the inline video
-                    // replaces the cover, so a blur above it would bleed into the picture.
-                    topBlur: !app.watchVideo.videoMode,
+                    // Run the cover clear to the top of the screen, behind the status bar and Dynamic
+                    // Island — Apple Music ignores the notch, so we do too (no inset, no blurred strip).
+                    topInset: 0,
+                    topBlur: false,
                     canvas: main ? model.canvas.canvas : nil,
                     isPlaying: player.isPlaying,
                     pausedForTransition: moving || model.sheet != nil,
