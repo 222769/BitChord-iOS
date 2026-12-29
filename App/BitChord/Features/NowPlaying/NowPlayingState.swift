@@ -302,7 +302,7 @@ enum NowPlayingLayout {
     /// Share of the full-bleed banner's height given over to its dissolve. Kept short so the cover
     /// fades softly into the backdrop over a small band at its foot (Apple Music style) rather than a
     /// tall, heavy blur blend.
-    static let heroFadeFraction: CGFloat = 0.2
+    static let heroFadeFraction: CGFloat = 0.14
 
     /// Whether the player takes its two-column landscape shape: a landscape window, wide enough.
     /// A phone on its side and a tablet in landscape are the same shape and get the same layout;

@@ -274,13 +274,13 @@ struct PlayerHeroBanner: View {
                 LinearGradient(
                     stops: [
                         .init(color: .clear, location: 0),
-                        .init(color: .black.opacity(extendsBehindTitle ? 0.22 : 0.10), location: 0.55),
-                        .init(color: .black.opacity(extendsBehindTitle ? 0.34 : 0.22), location: 1),
+                        .init(color: .black.opacity(extendsBehindTitle ? 0.14 : 0.06), location: 0.6),
+                        .init(color: .black.opacity(extendsBehindTitle ? 0.24 : 0.14), location: 1),
                     ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
-                .frame(height: 120)
+                .frame(height: 100)
                 .allowsHitTesting(false)
             }
             .animation(.easeOut(duration: 0.3), value: image == nil)
