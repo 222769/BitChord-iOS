@@ -404,9 +404,6 @@ private struct PortraitPlayer: View {
                     // Blur the cover into that strip only in audio mode; in video mode the inline video
                     // replaces the cover, so a blur above it would bleed into the picture.
                     topBlur: !app.watchVideo.videoMode,
-                    // In video mode drop the foot fade too, so no gradient bleeds over the video (or the
-                    // cover it shows while the video resolves); it returns when audio-only is reselected.
-                    bottomFade: !app.watchVideo.videoMode,
                     canvas: main ? model.canvas.canvas : nil,
                     isPlaying: player.isPlaying,
                     pausedForTransition: moving || model.sheet != nil,
@@ -416,10 +413,8 @@ private struct PortraitPlayer: View {
                 )
                 .docked(
                     open: CGRect(x: 0, y: 0, width: size.width, height: heroHeight),
-                    // In video mode kill the dock's dissolve fade (fadeFraction 0) so the banner's foot
-                    // isn't masked into the backdrop over/under the inline video; keep it in audio mode.
                     shape: ArtworkShape(corner: 0, castsShadow: false, dissolves: true,
-                                        fadeFraction: app.watchVideo.videoMode ? 0 : NowPlayingLayout.heroFadeFraction * bannerHeight / heroHeight)
+                                        fadeFraction: NowPlayingLayout.heroFadeFraction * bannerHeight / heroHeight)
                 )
                 .animation(resize, value: portrait)
                 // Hidden while the current track's inline video is up, so the picture isn't doubled over
