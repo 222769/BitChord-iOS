@@ -401,6 +401,9 @@ private struct PortraitPlayer: View {
                     // notch and the art-tinted blurred backdrop fills the strip behind them, instead of
                     // the cover bleeding up under the island.
                     topInset: insets.top,
+                    // Blur the cover into that strip only in audio mode; in video mode the inline video
+                    // replaces the cover, so a blur above it would bleed into the picture.
+                    topBlur: !app.watchVideo.videoMode,
                     canvas: main ? model.canvas.canvas : nil,
                     isPlaying: player.isPlaying,
                     pausedForTransition: moving || model.sheet != nil,

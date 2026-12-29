@@ -207,6 +207,9 @@ struct PlayerHeroBanner: View {
     /// Island, leaving the art-tinted backdrop to fill behind them (as the current BitChord player
     /// does) rather than the cover bleeding up under the island.
     var topInset: CGFloat = 0
+    /// Blur the cover into the strip behind the status bar/Dynamic Island. Off in video mode, where the
+    /// inline video replaces the cover and any blur above it would bleed into the picture.
+    var topBlur = false
     var canvas: CanvasArtwork?
     var isPlaying = false
     var pausedForTransition = false
@@ -218,7 +221,7 @@ struct PlayerHeroBanner: View {
         // Overlays of a flexible clear base, so the filled picture can't size the banner.
         Color.clear
             .background(alignment: .top) {
-                if let image, topInset > 0 {
+                if let image, topInset > 0, topBlur {
                     // Only the strip above the cover (behind the status bar and Dynamic Island) gets a
                     // soft blur of the art, so that notch area isn't a black band — the way the BitChord
                     // player bleeds a blurred cover up under the notch. Confined to the top-inset strip
