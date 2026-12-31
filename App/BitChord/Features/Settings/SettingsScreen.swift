@@ -792,6 +792,15 @@ struct SettingsScreen: View {
             SettingsToggleRow(symbol: "arrow.up.doc", title: "Upload logs to server",
                               subtitle: "Dev: send the diagnostic log to the HomeCore server on launch and when backgrounded.",
                               isOn: $settings.uploadDiagnosticLog)
+        case .uploadDiagnosticLogToken:
+            SettingsRow(symbol: "key", title: "Log server token",
+                        subtitle: "Dev: your HomeCore log-sink token. Stored only on this device; uploads are off until it is set.") {
+                SecureField("token", text: $settings.uploadDiagnosticLogToken)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 150)
+            }
         case .sendLogsNow:
             SettingsRow(symbol: "paperplane", title: "Send logs now",
                         subtitle: "Upload the current diagnostic log to the server now.") {

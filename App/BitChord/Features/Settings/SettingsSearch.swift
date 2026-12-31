@@ -73,7 +73,7 @@ enum SettingsRowID: String, CaseIterable, Hashable {
     // Widgets
     case widgets
     // Advanced
-    case smartVersionAlignment, showBestPart, showNerdStats, appIcon, sendCrashReports, keepDiagnosticLog, shareDiagnosticLog, uploadDiagnosticLog, sendLogsNow
+    case smartVersionAlignment, showBestPart, showNerdStats, appIcon, sendCrashReports, keepDiagnosticLog, shareDiagnosticLog, uploadDiagnosticLog, uploadDiagnosticLogToken, sendLogsNow
 }
 
 /// The grouped Settings pages opened from the main Settings Hub (Android `SettingsCategory`).
@@ -378,6 +378,7 @@ enum SettingsCatalog {
           + [row(.keepDiagnosticLog, L10n.keepDiagnosticLog, "debug", "logs", "bug report", "support")]
           + (v.diagnosticLog ? [row(.shareDiagnosticLog, L10n.shareDiagnosticLog, "debug", "logs", "bug report", "support", "export")] : [])
           + (v.diagnosticLog ? [row(.uploadDiagnosticLog, "Upload logs to server", "debug", "logs", "server", "dev", "upload"),
+                                row(.uploadDiagnosticLogToken, "Log server token", "debug", "logs", "server", "token", "key"),
                                 row(.sendLogsNow, "Send logs now", "debug", "logs", "server", "upload")] : [])
 
         return [

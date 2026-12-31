@@ -241,6 +241,7 @@ extension AppSettings {
         case discordToken = "discord_token"
         case webdavPassword = "webdav_password"
         case smbPassword = "smb_password"
+        case uploadDiagnosticLogToken = "upload_diagnostic_log_token"
     }
 }
 

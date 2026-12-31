@@ -10,18 +10,16 @@ import Foundation
 /// block the caller and never surface an error to the user — this is a diagnostics convenience.
 public enum LogUploader {
     /// The sink. Internal CA HTTPS; LAN/WireGuard only. The matching secret lives on the server at
-    /// `~/.config/homecore/waveon_log_token`. This is a private homelab endpoint for the owner's own
-    /// builds. The token is NOT stored in this (public) repo: the CI build substitutes the
-    /// `WAVEON_LOG_TOKEN` secret for the sentinel below (see codemagic.yaml "Inject log-sink token").
-    /// A build without the secret leaves the sentinel in place and uploads are disabled — safe for
-    /// local/dev builds.
+    /// `~/.config/homecore/waveon_log_token`.
     private static let endpoint = URL(string: "https://waveonlog.hxmedia.net/ingest")!
-    private static let token = "__WAVEON_LOG_TOKEN__"
 
-    /// False until CI injects a real token for the sentinel; uploads no-op while false. Checks the
-    /// sentinel by prefix so the marker string appears only once in the file (so the sed hits one
-    /// line and this guard still works after substitution).
-    private static var isConfigured: Bool { !token.isEmpty && !token.hasPrefix("__WAVEON") }
+    /// The token is entered on-device in Developer Options and kept in the Keychain (via the same
+    /// store ``AppSettings`` uses), so the owner's homelab secret is never in the repo or the IPA.
+    /// Read fresh per upload; empty means logging is off.
+    private static let credentials: CredentialStoring = ResilientCredentialStore()
+    private static var storedToken: String {
+        (try? credentials.string(forKey: AppSettings.CredentialKey.uploadDiagnosticLogToken.rawValue)) ?? ""
+    }
 
     private static let delegate = TrustDelegate()
     private static let session: URLSession = {
@@ -39,7 +37,8 @@ public enum LogUploader {
     /// alongside the upload on the server. No-op when there is nothing to send, or when an upload is
     /// already running (a background trigger racing the manual button).
     public static func upload(event: String) {
-        guard isConfigured else { return }
+        let token = storedToken
+        guard !token.isEmpty else { return }
         lock.lock()
         if inFlight { lock.unlock(); return }
         inFlight = true

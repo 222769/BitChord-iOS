@@ -409,6 +409,13 @@ public final class AppSettings {
         didSet { write(.uploadDiagnosticLog, uploadDiagnosticLog) }
     }
 
+    /// Bearer token for the HomeCore log sink (``LogUploader``). Keychain-backed and entered on this
+    /// device only, so the owner's homelab secret never ships in the (public) repo or the IPA. Empty
+    /// means uploads are disabled.
+    public var uploadDiagnosticLogToken: String = "" {
+        didSet { writeCredential(.uploadDiagnosticLogToken, uploadDiagnosticLogToken) }
+    }
+
     /// Freezes the player's mesh gradient instead of letting it drift and crossfade.
     public var reduceAnimation: Bool = false {
         didSet { write(.reduceAnimation, reduceAnimation) }
@@ -1407,6 +1414,7 @@ public final class AppSettings {
         listenBrainzToken = readCredential(.listenBrainzToken)
         listenBrainzPrimaryArtistOnly = readBool(.listenBrainzPrimaryArtistOnly, default: false)
         spotifySpdcToken = readCredential(.spotifySpdcToken)
+        uploadDiagnosticLogToken = readCredential(.uploadDiagnosticLogToken)
         // PaxSenix is gone from the app, so nothing can show or clear the key a listener gave it.
         try? credentials.removeValue(forKey: "paxsenix_api_key")
 
