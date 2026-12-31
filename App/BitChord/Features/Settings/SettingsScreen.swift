@@ -788,6 +788,15 @@ struct SettingsScreen: View {
                             subtitle: L10n.shareDiagnosticLogSubtitle)
             }
             .buttonStyle(SettingsRowButtonStyle())
+        case .uploadDiagnosticLog:
+            SettingsToggleRow(symbol: "arrow.up.doc", title: "Upload logs to server",
+                              subtitle: "Dev: send the diagnostic log to the HomeCore server on launch and when backgrounded.",
+                              isOn: $settings.uploadDiagnosticLog)
+        case .sendLogsNow:
+            SettingsRow(symbol: "paperplane", title: "Send logs now",
+                        subtitle: "Upload the current diagnostic log to the server now.") {
+                LogUploader.upload(event: "manual")
+            }
         case .appIcon:
             AppIconPickerRow()
         case .widgets:

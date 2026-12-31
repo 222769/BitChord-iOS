@@ -18,6 +18,19 @@ workflows:
         script: |
           sw_vers
           xcodebuild -version
+      - name: Inject log-sink token
+        script: |
+          set -e
+          # The log-sink bearer token is NOT committed (public repo). Substitute it from the
+          # WAVEON_LOG_TOKEN secret (Codemagic env group 'waveon'). Without it, LogUploader keeps
+          # its sentinel and remote log upload stays disabled — a safe build, just no diagnostics.
+          F="BitChordKit/Sources/BitChordCore/Infrastructure/LogUploader.swift"
+          if [ -n "${WAVEON_LOG_TOKEN:-}" ]; then
+            /usr/bin/sed -i '' "s|__WAVEON_LOG_TOKEN__|${WAVEON_LOG_TOKEN}|" "$F"
+            echo "Injected WAVEON_LOG_TOKEN into LogUploader.swift"
+          else
+            echo "WAVEON_LOG_TOKEN not set -> remote log upload disabled in this build (safe)."
+          fi
       - name: Build sideload IPA
         script: |
           chmod +x scripts/make-ipa.sh scripts/verify-ipa.sh

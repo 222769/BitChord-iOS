@@ -6,5 +6,13 @@
 	<array>
 		<string>group.com.music.bitchord</string>
 	</array>
+	<!-- CarPlay audio app. Inert until the app is signed with a provisioning
+	     profile that carries the CarPlay Audio capability (paid Apple Developer
+	     account + Apple's per-account CarPlay Audio grant). Ad-hoc/sideload
+	     re-signing drops it, so it has no effect on the current flarestore build;
+	     it's here so a future paid-profile build lights up CarPlay with no code
+	     change — the CarPlaySceneDelegate plumbing already exists. -->
+	<key>com.apple.developer.carplay-audio</key>
+	<true/>
 </dict>
 </plist>

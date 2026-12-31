@@ -899,8 +899,17 @@ final class AppModel {
 
     func scenePhaseChanged(_ phase: ScenePhase) {
         isInForeground = phase != .background
+        // Dev-only diagnostics upload: send this session's log when backgrounding, and ship a crash
+        // report from the previous run as soon as we're active again. Both no-op unless enabled.
+        if phase == .background, settings.uploadDiagnosticLog {
+            LogUploader.upload(event: "background")
+        }
         if phase == .inactive { streamFacts.flushLoudness() }
         if phase == .active {
+            if settings.uploadDiagnosticLog,
+               DiagnosticLog.shared.existingFileURLs.contains(where: { $0.lastPathComponent == DiagnosticLog.crashFileName }) {
+                LogUploader.upload(event: "crash")
+            }
             offlineSync.catchUpIfDue()
             if downloadsInitialized {
                 downloads.appDidBecomeActive()

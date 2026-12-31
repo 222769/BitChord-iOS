@@ -403,6 +403,12 @@ public final class AppSettings {
         didSet { write(.keepDiagnosticLog, keepDiagnosticLog) }
     }
 
+    /// Developer-only: upload the diagnostic log to the HomeCore log sink on launch and when the app
+    /// goes to background (and on demand). Off by default; see ``LogUploader``.
+    public var uploadDiagnosticLog: Bool = false {
+        didSet { write(.uploadDiagnosticLog, uploadDiagnosticLog) }
+    }
+
     /// Freezes the player's mesh gradient instead of letting it drift and crossfade.
     public var reduceAnimation: Bool = false {
         didSet { write(.reduceAnimation, reduceAnimation) }
@@ -1299,6 +1305,7 @@ public final class AppSettings {
         themeMode = readEnum(.themeMode, default: .dark)
         showNerdStats = readBool(.showNerdStats, default: false)
         keepDiagnosticLog = readBool(.keepDiagnosticLog, default: true)
+        uploadDiagnosticLog = readBool(.uploadDiagnosticLog, default: false)
         sendCrashReports = readBool(.sendCrashReports, default: false)
         reduceAnimation = readBool(.reduceAnimation, default: false)
         reduceDynamicBlur = readBool(.reduceDynamicBlur, default: false)

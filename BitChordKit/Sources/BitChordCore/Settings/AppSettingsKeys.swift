@@ -176,6 +176,7 @@ extension AppSettings {
         // Device-local
         case lastVersionCode = "last_version_code"
         case keepDiagnosticLog = "keep_diagnostic_log"
+        case uploadDiagnosticLog = "upload_diagnostic_log"
         case sendCrashReports = "send_crash_reports"
         case localMusicFolderBookmark = "local_music_folder_bookmark"
         case localMusicFolderName = "local_music_folder_name"
@@ -220,7 +221,7 @@ extension AppSettings {
         var isDeviceLocal: Bool {
             switch self {
             case .sendCrashReports,
-                 .lastVersionCode, .keepDiagnosticLog, .signatureAPIEnabled, .signatureAPIURL,
+                 .lastVersionCode, .keepDiagnosticLog, .uploadDiagnosticLog, .signatureAPIEnabled, .signatureAPIURL,
                  .localMusicFolderBookmark, .localMusicFolderName, .localMusicMediaLibraryEnabled:
                 return true
             default:
