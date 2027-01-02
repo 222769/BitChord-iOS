@@ -19,20 +19,20 @@
       "screenshotURLs": [],
       "versions": [
         {
-          "version": "1.6.41",
-          "buildVersion": "66",
+          "version": "1.6.42",
+          "buildVersion": "67",
           "date": "2027-01-02",
           "localizedDescription": "Full Waveon rebrand: every in-app \"BitChord\" mention is now Waveon, and all app icons (Default, Monochrome, Liquid Glass) use the Waveon mark.",
           "downloadURL": "https://github.com/222769/BitChord-iOS/releases/download/latest/Waveon.ipa",
-          "size": 43484537,
+          "size": 43483395,
           "minOSVersion": "17.0"
         }
       ],
-      "version": "1.6.41",
+      "version": "1.6.42",
       "versionDate": "2027-01-02",
       "versionDescription": "Full Waveon rebrand: every in-app \"BitChord\" mention is now Waveon, and all app icons (Default, Monochrome, Liquid Glass) use the Waveon mark.",
       "downloadURL": "https://github.com/222769/BitChord-iOS/releases/download/latest/Waveon.ipa",
-      "size": 43484537,
+      "size": 43483395,
       "minOSVersion": "17.0",
       "appPermissions": {
         "entitlements": [],
