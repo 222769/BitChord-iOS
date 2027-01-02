@@ -188,13 +188,16 @@ actor InnerTubeStreamExtractor {
         let prioritizeAccount = preferAuthenticated || self.preferAuthenticated()
         if prioritizeAccount, authSession != nil {
             queue = queue.filter { $0.sendsAuth } + queue.filter { !$0.sendsAuth }
-        } else if authSession != nil, skip.isEmpty, now() >= musicPriorityPausedUntil,
-                  let music = queue.firstIndex(where: { $0.id == StreamClientProfile.webRemix.id && $0.sendsAuth }) {
-            // Like Android, give the active Music account the first chance even without Premium.
-            // Moving only an eligible entry preserves the cooldown and per-track exclusions.
-            let profile = queue.remove(at: music)
-            queue.insert(profile, at: 0)
         }
+        // NOTE (2 Jan 2027): the old "give the active Music account the first chance even
+        // without Premium" promotion was removed. In practice YouTube now refuses web_remix's
+        // URLs ~99% of the time (HTTP 403), so promoting it to the front cost every uncached
+        // song a wasted ~0.5–1.6s probe before falling through to the clients that actually work
+        // (visionos / ios_producer). web_remix stays in the catalog as a fallback, so no coverage
+        // is lost — it just no longer leads. Explicit account priority (prioritizeAccount above,
+        // i.e. Premium / "prefer authenticated") is unchanged and still puts auth clients first.
+        // The musicMiss/musicPriorityPaused cooldown is now unused but kept harmlessly in case
+        // the promotion is reinstated. See waveon-log-sink diagnostics for the evidence.
         // Race only the first lookup. Premium requests keep their account/quality priority.
         if skip.isEmpty, !prioritizeAccount, let probe, let first = queue.first,
            !first.usesPlayerScript || cipher != nil {

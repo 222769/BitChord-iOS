@@ -223,7 +223,13 @@ final class ClientCatalogWalkTests: XCTestCase {
         ))
         let stream = try found(await youtube.extractor(cipher: true, auth: auth).extract(videoId: video, selection: .playback(maxKbps: .max), skip: []))
         XCTAssertEqual(stream.profileId, "web_remix")
-        XCTAssertEqual(youtube.playerRequests.map(\.client), ["WEB_REMIX"])
+        // web_remix is no longer promoted to the front of the walk (removed 2 Jan 2027 — it was
+        // costing every uncached song a wasted ~0.5–1.6s probe while YouTube refuses it ~99% of
+        // the time). The walk now leads with the default client (visionos); for age-restricted
+        // content that client returns the age gate, and the existing fallback reorders straight to
+        // the signed-in account (web_remix), which serves the track. Device clients are still
+        // asked without auth; only web_remix carries the cookies (verified below).
+        XCTAssertEqual(youtube.playerRequests.map(\.client), ["VISIONOS", "WEB_REMIX"])
 
         // Exercise the signed-in device fallback too, even when the first web request succeeded.
         let devices = youtube.extractor(catalog: [.visionOS, .androidVR], auth: auth)
